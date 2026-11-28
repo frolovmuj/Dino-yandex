@@ -4,6 +4,8 @@ import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Camera } from '@babylonjs/core/Cameras/camera';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
@@ -21,11 +23,30 @@ export function createView(canvas: HTMLCanvasElement) {
   scene.fogColor = Color3.FromHexString('#f0c49e'); scene.ambientColor = new Color3(0.2, 0.2, 0.17);
   const camera = new FreeCamera('follow camera', new Vector3(0, 18, -13), scene);
   camera.minZ = 0.1; camera.maxZ = 150; camera.fov = 0.78;
+
+  // Cool sky fill + warm bounce from the ground, and a stronger warm sun: this is what gives forms and shadows.
   const light = new HemisphericLight('soft sky', new Vector3(-0.3, 1, -0.4), scene);
-  light.intensity = 0.85; light.groundColor = Color3.FromHexString('#9ba47d');
+  light.intensity = 0.62; light.diffuse = Color3.FromHexString('#e3ecff'); light.groundColor = Color3.FromHexString('#e0b08a');
   const sun = new DirectionalLight('afternoon sun', new Vector3(0.6, -1, 0.5), scene);
-  sun.intensity = 0.35; sun.diffuse = Color3.FromHexString('#fff1d1');
+  sun.intensity = 1.05; sun.diffuse = Color3.FromHexString('#ffd9a3'); sun.specular = Color3.Black();
+
+  // The shadow box is small and slides with the player, so shadows stay sharp without covering the whole course.
+  const sunDir = sun.direction.clone().normalize();
+  sun.autoUpdateExtends = false;
+  sun.orthoLeft = -30; sun.orthoRight = 30; sun.orthoBottom = -30; sun.orthoTop = 30;
+  sun.shadowMinZ = 1; sun.shadowMaxZ = 130;
+  const shadows = new ShadowGenerator(2048, sun); // drop to 1024 if the game gets slow
+  shadows.usePercentageCloserFiltering = true;
+  shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+  shadows.bias = 0.003; shadows.normalBias = 0.02; shadows.setDarkness(0.55);
+
   const world = createWorld(scene), character = createDinosaur(scene);
+  for (const mesh of world.casters) shadows.addShadowCaster(mesh);
+  for (const mesh of character.root.getChildMeshes()) {
+    if (/^dino-/.test(mesh.name) && mesh.name !== 'dino-shadow') shadows.addShadowCaster(mesh);
+    if (/deck|life ring/.test(mesh.name)) mesh.receiveShadows = true;
+  }
+
   let time = 0, lastX = 0, lastZ = 4, firstFrame = true;
   const waterPlane = new Plane(0, 1, 0, 0);
   return {
@@ -40,6 +61,7 @@ export function createView(canvas: HTMLCanvasElement) {
       camera.fov = portrait ? 0.6 : 0.78;
       camera.position.set(lastX + (portrait ? 0 : 3.1), 18, lastZ - 14);
       camera.setTarget(new Vector3(lastX, 0, lastZ + (portrait ? 5 : 6)));
+      sun.position.set(lastX - sunDir.x * 55, -sunDir.y * 55, lastZ + 10 - sunDir.z * 55);
       character.update(state, thrust, animationDt, time);
       world.update(time, state.elapsed, state.checkpoint); scene.render();
     },
