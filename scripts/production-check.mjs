@@ -22,9 +22,9 @@ try {
   await page.locator('#start').click();
   await page.keyboard.down('Space');
   await page.waitForFunction(() => parseFloat(document.querySelector('#speed').textContent) > 1.5);
-  await page.keyboard.up('Space');
   await mkdir('artifacts', { recursive: true });
   await page.screenshot({ path: 'artifacts/production-playing.png' });
+  await page.keyboard.up('Space');
   assert.deepEqual(errors, []);
   console.log('Production build browser check passed: shaders loaded, scene rendered, thrust works, no browser errors.');
 } finally {

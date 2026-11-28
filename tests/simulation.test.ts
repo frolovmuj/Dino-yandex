@@ -16,7 +16,7 @@ test('holding thrust accelerates; releasing preserves inertia while water slows 
 });
 test('opposing thrust brakes faster than coasting', () => {
   const a = createGame(); startGame(a); advance(a, 0.5);
-  const b = { ...a }; advance(a, 0.1, input(0, -1)); advance(b, 0.1, input(0, 1, false));
+  const b = structuredClone(a); advance(a, 0.1, input(0, -1)); advance(b, 0.1, input(0, 1, false));
   assert.ok(a.vz < b.vz);
 });
 test('diagonal aim is normalized and speed is bounded', () => {
@@ -30,7 +30,7 @@ test('bank collision keeps raft inside navigable channel', () => {
 });
 test('pause freezes movement/time and resume does not supply thrust itself', () => {
   const s = createGame(); startGame(s); advance(s, 0.3); pauseGame(s);
-  const before = { ...s }; advance(s, 1); assert.deepEqual(s, before);
+  const before = structuredClone(s); advance(s, 1); assert.deepEqual(s, before);
   resumeGame(s); advance(s, 0.1, input(0, 1, false)); assert.ok(s.elapsed > before.elapsed); assert.ok(s.vz < before.vz);
 });
 test('checkpoint persists on return, resets velocity and preserves race clock', () => {

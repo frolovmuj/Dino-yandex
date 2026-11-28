@@ -5,6 +5,7 @@ export function createInput(canvas: HTMLCanvasElement, aimAt: (x: number, y: num
   const knob = document.querySelector<HTMLDivElement>('#joystick-knob')!;
   const thrustButton = document.querySelector<HTMLButtonElement>('#thrust')!;
   let aimX = 0, aimZ = 1, space = false, thrustPointer: number | null = null, stickPointer: number | null = null;
+  let releaseId = 0;
   const abort = new AbortController(), options = { signal: abort.signal };
   const setAim = (x: number, z: number) => {
     const length = Math.hypot(x, z); if (length < 0.2 || !Number.isFinite(length)) return;
@@ -14,12 +15,25 @@ export function createInput(canvas: HTMLCanvasElement, aimAt: (x: number, y: num
   window.addEventListener('keydown', e => {
     if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) space = true; }
   }, options);
-  window.addEventListener('keyup', e => { if (e.code === 'Space') { space = false; e.preventDefault(); } }, options);
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') {
+      const wasHeld = space || thrustPointer !== null;
+      space = false;
+      if (wasHeld && thrustPointer === null) releaseId++;
+      e.preventDefault();
+    }
+  }, options);
   thrustButton.addEventListener('pointerdown', e => {
     if (thrustPointer !== null) return;
     e.preventDefault(); thrustPointer = e.pointerId; thrustButton.setPointerCapture(e.pointerId); thrustButton.classList.add('held');
   }, options);
-  const releaseThrust = (e: PointerEvent) => { if (thrustPointer === e.pointerId) { thrustPointer = null; thrustButton.classList.remove('held'); } };
+  const releaseThrust = (e: PointerEvent) => {
+    if (thrustPointer === e.pointerId) {
+      thrustPointer = null;
+      if (!space) releaseId++;
+      thrustButton.classList.remove('held');
+    }
+  };
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) thrustButton.addEventListener(name, releaseThrust, options);
   const moveStick = (e: PointerEvent) => {
     if (stickPointer !== e.pointerId) return;
@@ -38,11 +52,12 @@ export function createInput(canvas: HTMLCanvasElement, aimAt: (x: number, y: num
   const releaseStick = (e: PointerEvent) => { if (stickPointer === e.pointerId) { stickPointer = null; knob.style.transform = ''; } };
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) stick.addEventListener(name, releaseStick, options);
   const clear = (resetAim = false) => {
+    if (space || thrustPointer !== null) releaseId++;
     space = false; thrustPointer = null; stickPointer = null;
     thrustButton.classList.remove('held'); knob.style.transform = '';
     if (resetAim) { aimX = 0; aimZ = 1; }
   };
   canvas.addEventListener('contextmenu', e => e.preventDefault(), options);
-  return { read(): GameInput { return { aimX, aimZ, thrust: space || thrustPointer !== null }; }, clear,
+  return { read(): GameInput { return { aimX, aimZ, thrust: space || thrustPointer !== null, releaseId }; }, clear,
     dispose() { abort.abort(); clear(); } };
 }

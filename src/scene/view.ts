@@ -30,7 +30,8 @@ export function createView(canvas: HTMLCanvasElement) {
   const waterPlane = new Plane(0, 1, 0, 0);
   return {
     render(state: GameState, thrust: boolean, dt: number) {
-      time += dt;
+      const animationDt = state.phase === 'paused' ? 0 : dt;
+      time += animationDt;
       if (firstFrame || Math.hypot(state.x - lastX, state.z - lastZ) > 12) { lastX = state.x; lastZ = state.z; firstFrame = false; }
       const easing = 1 - Math.exp(-dt * 5);
       lastX += (state.x - lastX) * easing; lastZ += (state.z - lastZ) * easing;
@@ -39,7 +40,7 @@ export function createView(canvas: HTMLCanvasElement) {
       camera.fov = portrait ? 0.6 : 0.78;
       camera.position.set(lastX + (portrait ? 0 : 3.1), 18, lastZ - 14);
       camera.setTarget(new Vector3(lastX, 0, lastZ + (portrait ? 5 : 6)));
-      character.update(state.x, state.z, state.aimX, state.aimZ, Math.hypot(state.vx, state.vz), thrust, dt, time);
+      character.update(state, thrust, animationDt, time);
       world.update(time, state.elapsed, state.checkpoint); scene.render();
     },
     aimAt(clientX: number, clientY: number): { x: number; z: number } | null {

@@ -1,14 +1,17 @@
 export function createAudio() {
   let context: AudioContext | null = null, master: GainNode | null = null;
-  let engineGain: GainNode | null = null, oscillator: OscillatorNode | null = null;
+  let engineGain: GainNode | null = null, fireFilter: BiquadFilterNode | null = null;
   let muted = false;
   function unlock() {
     if (!context) {
       context = new AudioContext(); master = context.createGain(); master.gain.value = 0.2; master.connect(context.destination);
-      oscillator = context.createOscillator(); oscillator.type = 'sawtooth'; oscillator.frequency.value = 63;
-      const filter = context.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 240;
+      const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+      const noise = context.createBufferSource(); noise.buffer = buffer; noise.loop = true;
+      fireFilter = context.createBiquadFilter(); fireFilter.type = 'lowpass'; fireFilter.frequency.value = 1400;
       engineGain = context.createGain(); engineGain.gain.value = 0;
-      oscillator.connect(filter); filter.connect(engineGain); engineGain.connect(master); oscillator.start();
+      noise.connect(fireFilter); fireFilter.connect(engineGain); engineGain.connect(master); noise.start();
     }
     if (context.state === 'suspended') void context.resume().catch(() => {});
   }
@@ -24,13 +27,15 @@ export function createAudio() {
   }
   return {
     unlock,
-    update(thrust: boolean, speed: number) {
-      if (!context || !engineGain || !oscillator) return;
-      engineGain.gain.setTargetAtTime(thrust && !muted ? 0.18 : 0, context.currentTime, 0.08);
-      oscillator.frequency.setTargetAtTime(55 + speed * 8, context.currentTime, 0.15);
+    update(thrust: boolean, intensity: number) {
+      if (!context || !engineGain || !fireFilter) return;
+      engineGain.gain.setTargetAtTime(thrust && !muted ? 0.12 + intensity * 0.25 : 0, context.currentTime, 0.06);
+      fireFilter.frequency.setTargetAtTime(450 + intensity * 1500, context.currentTime, 0.12);
     },
     effect(event: string) {
       if (event === 'bump') tone(110, 0.15, 0, 'triangle');
+      else if (event === 'overheat') { tone(180, 0.13, 0, 'triangle'); tone(95, 0.2, 0.12, 'triangle'); }
+      else if (event === 'ash') { tone(90, 0.2, 0, 'sawtooth'); tone(160, 0.08, 0.08, 'triangle'); }
       else if (event === 'respawn') { tone(220, 0.15); tone(130, 0.2, 0.1); }
       else if (event === 'checkpoint' || event === 'finish') {
         [440, 554, 659, ...(event === 'finish' ? [880] : [])].forEach((f, i) => tone(f, 0.22, i * 0.11));

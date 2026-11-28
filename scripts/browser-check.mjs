@@ -82,6 +82,15 @@ try {
   const joystickAim = await mobile.evaluate(() => window.__inputProbe.read());
   assert.ok(joystickAim.aimX > 0.95 && Math.abs(joystickAim.aimZ) < 0.05, 'rightward joystick sets world +X instead of default +Z');
   await mobile.screenshot({ path: 'artifacts/mobile-playing.png' });
+  await mobile.keyboard.down('Space');
+  const releaseBefore = await mobile.evaluate(() => window.__inputProbe.read().releaseId);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await mobile.locator('#thrust').evaluate(el => el.classList.contains('held')), false);
+  assert.equal(await mobile.evaluate(() => window.__inputProbe.read().releaseId), releaseBefore, 'releasing touch while keyboard holds must not rearm fire');
+  await mobile.keyboard.up('Space');
+  assert.equal(await mobile.evaluate(() => window.__inputProbe.read().thrust), false);
+  assert.equal(await mobile.evaluate(() => window.__inputProbe.read().releaseId), releaseBefore + 1, 'aggregate thrust release rearms once');
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [left, right] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
   assert.equal(await mobile.locator('body').getAttribute('data-phase'), 'paused');
   await mobile.locator('#resume').tap();

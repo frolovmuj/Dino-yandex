@@ -5,3 +5,28 @@
 @media(max-width:600px){.topbar{padding:18px 16px;gap:8px}.brand{font-size:16px;gap:7px;letter-spacing:-.7px}.brand-icon{width:31px;height:33px;font-size:26px;border-radius:11px}.brand small{display:none}.timer-panel{position:absolute;top:75px;border-radius:14px;padding:8px 18px;gap:8px}.timer-panel small{font-size:6px;letter-spacing:1px}.timer-panel strong{font-size:21px}.timer-icon{font-size:22px}.icon-button{width:34px;height:34px;border-radius:11px;font-size:20px}.top-actions{gap:6px}.level-label{left:17px;top:140px;gap:5px}.eyebrow{font-size:7px;letter-spacing:1px}.level-label>span:last-child{font-size:16px}.game-stats{right:17px;top:140px;font-size:8px;max-width:140px;gap:6px}#speed{font-size:17px}.intro-overlay{padding:190px 18px 70px;align-items:center;justify-content:center}.intro-card{width:320px;padding:22px 25px;border-radius:22px;background:#fff9e9f5}.intro-card h1{font-size:29px;margin:12px 0}.intro-card p{font-size:11px;margin-bottom:12px}.intro-instructions{margin:12px 0}.primary-button{padding:13px 17px;margin-top:18px}.intro-note{margin-top:14px}.bottom-hud{left:18px;right:18px;bottom:max(22px,env(safe-area-inset-bottom))}.route-labels{font-size:6px;letter-spacing:.4px;gap:8px}.route-labels span:nth-child(2){font-size:5px}.respawn-button{padding:8px 10px;border-radius:10px}.respawn-button span{font-size:8px}.route{width:calc(100% - 112px)}#toast{top:194px;font-size:10px;max-width:88%;width:max-content;padding:10px 14px}#touch-controls{left:22px;right:22px;bottom:94px}.modal-card{padding:30px}.modal-card h2{font-size:27px}}
 @media(max-height:600px) and (min-width:601px){.topbar{padding-top:14px}.level-label,.game-stats{top:90px}.intro-overlay{padding-top:95px;padding-bottom:70px}.intro-card{padding:16px 22px;width:310px}.intro-card h1{font-size:25px;margin:9px 0}.intro-card p{font-size:10px;margin-bottom:8px}.intro-instructions{margin:9px 0}.instruction-icon{height:29px;width:29px}.primary-button{padding:10px 16px;margin-top:14px}.intro-note{margin-top:10px}.chapter-tag{font-size:7px}.bottom-hud{bottom:20px}#touch-controls{bottom:70px}#toast{top:100px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Fire budget: heat grows during a breath and falls during cooling. */
+.fire-panel { position:absolute; left:50%; bottom:100px; transform:translateX(-50%); width:250px; padding:13px 16px 11px; border-radius:15px; background:#fff8e6ed; border:1px solid #fff9e6; color:#496d54; box-shadow:0 5px 20px #255e511a; }
+.fire-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13px; }
+.fire-heading strong { font-size:8px; letter-spacing:1.5px; }
+.fire-heading b { font-size:11px; font-variant-numeric:tabular-nums; }
+.fire-meter { height:7px; border-radius:5px; background:#e3e8cf; overflow:hidden; margin-top:8px; }
+#fire-fill { height:100%; width:100%; transform:scaleX(0); transform-origin:left; border-radius:5px; background:linear-gradient(90deg,#efba59,#f08c43,#dc5d42); }
+#fire-state { display:block; font-size:9px; color:#8a9273; margin-top:7px; }
+.fire-panel[data-mode="penalty"] { background:#ffe2ccee; border-color:#ef9a6b; color:#a64c34; }
+.fire-panel[data-mode="penalty"] #fire-fill { background:#d65c3b; }
+.fire-panel[data-mode="cooldown"] #fire-fill { background:linear-gradient(90deg,#87b18a,#c0b67a); }
+#thrust.locked { background:#d7d4bfcc; color:#8a8572; border-color:#eee7d1; box-shadow:0 3px 0 #5f6e6055; }
+body[data-phase="ready"] .fire-panel { opacity:0; }
+@media(max-width:600px) {
+  #toast { top:292px; }
+  .fire-panel { left:auto; right:17px; top:202px; bottom:auto; transform:none; width:154px; padding:10px 11px; border-radius:12px; }
+  .fire-heading strong { font-size:7px; letter-spacing:.7px; }
+  .fire-heading b { font-size:10px; }
+  #fire-state { font-size:7px; line-height:1.5; }
+  .fire-meter { height:6px; margin-top:6px; }
+}
+@media(max-height:600px) and (min-width:601px) {
+  .fire-panel { width:210px; bottom:76px; padding:9px 13px; }
+}

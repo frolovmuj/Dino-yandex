@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#216563" />
-    <meta name="description" content="Динозавр, плот и немного реактивной тяги. Пройди водную трассу в DINO DRIFT." />
+    <meta name="description" content="Огнедышащий динозавр на плоту. Управляй пламенем и следи за перегревом в DINO DRIFT." />
     <title>DINO DRIFT — динозавр на плоту</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   </head>
@@ -24,21 +24,22 @@
         <div class="intro-card">
           <span class="chapter-tag">ПЕРВЫЙ ЗАПЛЫВ</span>
           <h1>Маленький дино.<br>Большое <em>плавание.</em></h1>
-          <p>Плот без вёсел. Дино с характером.<br>А весь двигатель — у тебя под хвостом.</p>
+          <p>Плот без вёсел. Дино с огоньком.<br>Выдыхай пламя — и плыви на отдаче!</p>
           <div class="intro-instructions"><span class="instruction-icon">↗</span><div><strong>Выбирай направление</strong><span class="desktop-copy">Двигай мышь — дино повернётся</span><span class="touch-copy">Направляй дино левым джойстиком</span></div></div>
-          <div class="intro-instructions"><span class="instruction-icon">≋</span><div><strong>Дай немного газу</strong><span class="desktop-copy">Удерживай пробел для тяги</span><span class="touch-copy">Удерживай правую кнопку для тяги</span></div></div>
+          <div class="intro-instructions"><span class="instruction-icon">♨</span><div><strong>Выдыхай огонь порциями</strong><span class="desktop-copy">Пробел — огонь. Отпусти — остынь</span><span class="touch-copy">Правая кнопка — огонь. Отпусти — остынь</span></div></div>
           <button id="start" class="primary-button">Поплыли! <span>↗</span></button>
-          <div class="intro-note">Без спешки. До финиша — целая река.</div>
+          <div class="intro-note">6 секунд огня. Перегрелся? Пепел и передышка.</div>
         </div>
       </section>
       <section id="pause-overlay" class="overlay modal-overlay" aria-label="Игра на паузе" hidden><div class="modal-card"><span class="chapter-tag">МОЖНО ВЫДОХНУТЬ</span><h2>Дино отдыхает.</h2><p>Река подождёт. Продолжим, когда будешь готов.</p><button id="resume" class="primary-button">Продолжить <span>↗</span></button><button id="restart-paused" class="text-button">Начать сначала</button></div></section>
       <section id="finish-overlay" class="overlay modal-overlay" aria-label="Финиш" hidden><div class="modal-card"><span class="finish-star">✦</span><span class="chapter-tag">БЕРЕГ ДОСТИГНУТ</span><h2>Вот это заплыв!</h2><p>Маленький дино, большая победа.</p><div id="finish-time" class="finish-time">00:00.0</div><span id="finish-respawns" class="finish-detail"></span><button id="restart-finished" class="primary-button">Ещё один заплыв <span>↗</span></button></div></section>
       <footer class="bottom-hud">
-        <div class="desktop-controls"><span><kbd>МЫШЬ</kbd> направление</span><span><kbd>ПРОБЕЛ</kbd> тяга</span><span><kbd>ESC</kbd> пауза</span></div>
+        <div class="desktop-controls"><span><kbd>МЫШЬ</kbd> направление</span><span><kbd>ПРОБЕЛ</kbd> огонь</span><span><kbd>ESC</kbd> пауза</span></div>
         <div class="route"><div class="route-labels"><span>СТАРТ</span><span id="checkpoint-label">КОНТРОЛЬНАЯ ТОЧКА</span><span>ФИНИШ</span></div><div class="route-track"><div id="route-fill"></div><i class="route-checkpoint"></i><span id="route-dino">●</span></div></div>
         <button id="respawn" class="respawn-button" title="Вернуться к контрольной точке">↶ <span>Вернуть плот</span></button>
       </footer>
-      <div id="touch-controls"><div id="joystick" aria-label="Джойстик направления"><span class="stick-direction">↑</span><div id="joystick-knob"></div></div><button id="thrust" aria-label="Удерживать тягу"><span>≋</span><small>ТЯГА</small></button></div>
+      <div id="fire-panel" class="fire-panel" data-mode="ready"><div class="fire-heading"><span>♨ <strong id="fire-label">ЖАР ДИНО</strong></span><b id="fire-value">0%</b></div><div id="fire-meter" class="fire-meter" role="progressbar" aria-label="Жар динозавра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fire-fill"></div></div><span id="fire-state">Запас огня · 6.0 с</span></div>
+      <div id="touch-controls"><div id="joystick" aria-label="Джойстик направления"><span class="stick-direction">↑</span><div id="joystick-knob"></div></div><button id="thrust" aria-label="Удерживать огненный выдох"><span>♨</span><small>ОГОНЬ</small></button></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

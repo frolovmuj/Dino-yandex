@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createFire, stepFire, FIRE_SECONDS, COOLING_SECONDS, PENALTY_SECONDS } from '../src/game/fire.ts';
+import { createGame, startGame, pauseGame, resumeGame, stepGame, returnToCheckpoint } from '../src/game/simulation.ts';
+const dt = 1 / 120;
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.002, `${a} ≈ ${b}`);
+function run(f: ReturnType<typeof createFire>, seconds: number, held: boolean) {
+  for (let i = 0; i < Math.round(seconds * 120); i++) stepFire(f, held, dt);
+}
+
+test('continuous fire lasts six seconds and becomes progressively dimmer', () => {
+  const f = createFire(); run(f, 3, true); near(f.heat, 0.5); assert.equal(f.burning, true);
+  const intensity = f.intensity; run(f, 2, true); assert.ok(f.intensity < intensity);
+  run(f, 1, true); near(f.heat, 1); assert.equal(f.phase, 'penalty'); assert.equal(f.burning, false);
+  assert.equal(FIRE_SECONDS, 6); assert.equal(PENALTY_SECONDS, 1); assert.equal(COOLING_SECONDS, 6);
+});
+test('release after three seconds starts cooling immediately and permits another short burst', () => {
+  const f = createFire(); run(f, 3, true); run(f, 1, false); near(f.heat, 1 / 3);
+  assert.equal(f.phase, 'ready'); assert.equal(f.ashId, 0);
+  run(f, 1, true); near(f.heat, 0.5); assert.equal(f.burning, true);
+});
+test('penalty holds maximum heat for a second, then emits ash before cooling', () => {
+  const f = createFire(); run(f, 6, true); run(f, 0.5, false);
+  near(f.heat, 1); assert.equal(f.phase, 'penalty'); assert.equal(f.ashId, 0);
+  run(f, 0.5, false); assert.equal(f.ashId, 1); assert.equal(f.phase, 'cooldown'); near(f.heat, 1);
+  run(f, 3, false); near(f.heat, 0.5); assert.equal(f.burning, false);
+});
+test('holding through seven-second overheat wait cannot automatically restart fire', () => {
+  const f = createFire(); run(f, 6, true); run(f, 7.2, true);
+  near(f.heat, 0); assert.equal(f.phase, 'ready'); assert.equal(f.burning, false);
+  run(f, 0.2, false); run(f, 0.2, true); assert.equal(f.burning, true); assert.ok(f.heat > 0);
+});
+test('full cooldown still blocks new presses while heat remains', () => {
+  const f = createFire(); run(f, 6, true); run(f, 2, false);
+  run(f, 0.5, true); assert.equal(f.burning, false); assert.equal(f.phase, 'cooldown');
+  assert.ok(f.heat < 1 && f.heat > 0);
+});
+test('a deliberate release and repress between simulation frames rearms cooled fire', () => {
+  const f = createFire(); run(f, 6, true); run(f, 7.2, true);
+  assert.equal(f.burning, false);
+  stepFire(f, true, dt, 1);
+  assert.equal(f.burning, true);
+});
+test('pause freezes heat and penalty; returning to checkpoint cannot bypass cooldown', () => {
+  const s = createGame(); startGame(s);
+  const held = { aimX: 1, aimZ: 0, thrust: true };
+  for (let i = 0; i < 720; i++) stepGame(s, held, dt);
+  assert.equal(s.fire.phase, 'penalty'); const before = structuredClone(s.fire);
+  pauseGame(s); for (let i = 0; i < 120; i++) stepGame(s, held, dt);
+  assert.deepEqual(s.fire, before); resumeGame(s); returnToCheckpoint(s); assert.deepEqual(s.fire, before);
+  startGame(s); assert.equal(s.fire.heat, 0); assert.equal(s.fire.phase, 'ready');
+});

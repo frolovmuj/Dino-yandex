@@ -9,7 +9,8 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test tests/*.test.ts",
     "check:browser": "node scripts/browser-check.mjs",
-    "check:production": "node scripts/production-check.mjs"
+    "check:production": "node scripts/production-check.mjs",
+    "check:fire": "node scripts/fire-check.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"

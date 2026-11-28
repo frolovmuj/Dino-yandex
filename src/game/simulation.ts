@@ -1,20 +1,23 @@
 import { START_Z, FINISH_Z, CHECKPOINT_Z, ROCKS, channelCenter, channelHalfWidth, gateSegment, GATE_RADIUS } from './course.ts';
+import { createFire, stepFire } from './fire.ts';
+import type { FireState } from './fire.ts';
 
 export const MAX_SPEED = 7.2;
 export const FIXED_STEP = 1 / 120;
 export type Phase = 'ready' | 'playing' | 'paused' | 'finished';
 export type GameEvent = 'none' | 'bump' | 'checkpoint' | 'respawn' | 'finish';
-export type GameInput = { aimX: number; aimZ: number; thrust: boolean };
+export type GameInput = { aimX: number; aimZ: number; thrust: boolean; releaseId?: number };
 export type GameState = {
   phase: Phase; x: number; z: number; vx: number; vz: number;
   aimX: number; aimZ: number; radius: number; elapsed: number;
   checkpoint: boolean; respawns: number; eventId: number; lastEvent: GameEvent;
+  fire: FireState;
 };
 
 export function createGame(): GameState {
   return { phase: 'ready', x: channelCenter(START_Z), z: START_Z, vx: 0, vz: 0,
     aimX: 0, aimZ: 1, radius: 1.15, elapsed: 0, checkpoint: false,
-    respawns: 0, eventId: 0, lastEvent: 'none' };
+    respawns: 0, eventId: 0, lastEvent: 'none', fire: createFire() };
 }
 export function startGame(s: GameState) { Object.assign(s, createGame(), { phase: 'playing' }); }
 export function pauseGame(s: GameState) { if (s.phase === 'playing') s.phase = 'paused'; }
@@ -56,7 +59,8 @@ export function stepGame(s: GameState, input: GameInput, dt: number) {
   }
   for (let i = 0; i < steps; i++) {
     s.elapsed += h;
-    if (input.thrust) { s.vx += s.aimX * 6.8 * h; s.vz += s.aimZ * 6.8 * h; }
+    stepFire(s.fire, input.thrust, h, input.releaseId);
+    if (s.fire.burning) { s.vx += s.aimX * 6.8 * h; s.vz += s.aimZ * 6.8 * h; }
     const drag = Math.exp(-0.52 * h);
     s.vx *= drag; s.vz *= drag;
     const speed = Math.hypot(s.vx, s.vz);
@@ -73,6 +77,6 @@ export function stepGame(s: GameState, input: GameInput, dt: number) {
     }
     if (!s.checkpoint && s.z >= CHECKPOINT_Z) { s.checkpoint = true; emit(s, 'checkpoint'); }
     if (hitsGate(s)) { returnToCheckpoint(s); break; }
-    if (s.z >= FINISH_Z) { s.phase = 'finished'; s.vx = 0; s.vz = 0; emit(s, 'finish'); break; }
+    if (s.z >= FINISH_Z) { s.phase = 'finished'; s.vx = 0; s.vz = 0; s.fire.burning = false; s.fire.intensity = 0; emit(s, 'finish'); break; }
   }
 }
