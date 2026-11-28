@@ -12,31 +12,42 @@ test('continuous fire lasts six seconds and becomes progressively dimmer', () =>
   const f = createFire(); run(f, 3, true); near(f.heat, 0.5); assert.equal(f.burning, true);
   const intensity = f.intensity; run(f, 2, true); assert.ok(f.intensity < intensity);
   run(f, 1, true); near(f.heat, 1); assert.equal(f.phase, 'penalty'); assert.equal(f.burning, false);
-  assert.equal(FIRE_SECONDS, 6); assert.equal(PENALTY_SECONDS, 1); assert.equal(COOLING_SECONDS, 6);
+  assert.equal(FIRE_SECONDS, 6); assert.equal(PENALTY_SECONDS, 1); assert.equal(COOLING_SECONDS, 2);
 });
 test('release after three seconds starts cooling immediately and permits another short burst', () => {
-  const f = createFire(); run(f, 3, true); run(f, 1, false); near(f.heat, 1 / 3);
+  const f = createFire(); run(f, 3, true); run(f, 0.5, false); near(f.heat, 0.25);
   assert.equal(f.phase, 'ready'); assert.equal(f.ashId, 0);
-  run(f, 1, true); near(f.heat, 0.5); assert.equal(f.burning, true);
+  run(f, 1.5, true); near(f.heat, 0.5); assert.equal(f.burning, true);
 });
 test('penalty holds maximum heat for a second, then emits ash before cooling', () => {
   const f = createFire(); run(f, 6, true); run(f, 0.5, false);
   near(f.heat, 1); assert.equal(f.phase, 'penalty'); assert.equal(f.ashId, 0);
-  run(f, 0.5, false); assert.equal(f.ashId, 1); assert.equal(f.phase, 'cooldown'); near(f.heat, 1);
-  run(f, 3, false); near(f.heat, 0.5); assert.equal(f.burning, false);
+  run(f, 0.5, false); assert.equal(f.ashId, 1); assert.equal(f.phase, 'ready'); near(f.heat, 1);
+  run(f, 1, false); near(f.heat, 0.5); assert.equal(f.burning, false);
 });
-test('holding through seven-second overheat wait cannot automatically restart fire', () => {
-  const f = createFire(); run(f, 6, true); run(f, 7.2, true);
+test('holding through penalty and quick recovery cannot automatically restart fire', () => {
+  const f = createFire(); run(f, 6, true); run(f, 3.2, true);
   near(f.heat, 0); assert.equal(f.phase, 'ready'); assert.equal(f.burning, false);
   run(f, 0.2, false); run(f, 0.2, true); assert.equal(f.burning, true); assert.ok(f.heat > 0);
 });
-test('full cooldown still blocks new presses while heat remains', () => {
-  const f = createFire(); run(f, 6, true); run(f, 2, false);
-  run(f, 0.5, true); assert.equal(f.burning, false); assert.equal(f.phase, 'cooldown');
-  assert.ok(f.heat < 1 && f.heat > 0);
+test('only the one-second penalty locks fire; partial recovery permits a new breath', () => {
+  const f = createFire(); run(f, 6, true); run(f, 0.75, false);
+  assert.equal(f.phase, 'penalty'); near(f.heat, 1);
+  run(f, 0.25, false); assert.equal(f.phase, 'ready'); near(f.heat, 1);
+  run(f, 0.25, false); near(f.heat, 0.875);
+  run(f, 0.1, true); assert.equal(f.burning, true); assert.equal(f.phase, 'ready');
+  assert.ok(f.heat < 1 && f.heat > 0.875);
+});
+test('pressing with an empty reserve just after ash does not create another penalty', () => {
+  const f = createFire(); run(f, 6, true); run(f, 1, false);
+  assert.equal(f.phase, 'ready'); near(f.heat, 1);
+  stepFire(f, true, dt); assert.equal(f.phase, 'ready'); assert.equal(f.burning, false);
+  assert.ok(f.heat < 1); assert.equal(f.ashId, 1);
+  run(f, 0.25, true); assert.equal(f.phase, 'ready'); assert.ok(f.heat < 0.9);
+  stepFire(f, false, dt); stepFire(f, true, dt); assert.equal(f.burning, true);
 });
 test('a deliberate release and repress between simulation frames rearms cooled fire', () => {
-  const f = createFire(); run(f, 6, true); run(f, 7.2, true);
+  const f = createFire(); run(f, 6, true); run(f, 3.2, true);
   assert.equal(f.burning, false);
   stepFire(f, true, dt, 1);
   assert.equal(f.burning, true);

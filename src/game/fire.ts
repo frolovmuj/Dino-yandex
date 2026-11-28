@@ -1,8 +1,8 @@
 export const FIRE_SECONDS = 6;
-export const COOLING_SECONDS = 6;
+export const COOLING_SECONDS = 2;
 export const PENALTY_SECONDS = 1;
 export type FireState = {
-  phase: 'ready' | 'penalty' | 'cooldown';
+  phase: 'ready' | 'penalty';
   heat: number;
   penaltyRemaining: number;
   burning: boolean;
@@ -25,16 +25,13 @@ export function stepFire(f: FireState, held: boolean, dt: number, releaseId?: nu
   if (f.phase === 'penalty') {
     f.penaltyRemaining = Math.max(0, f.penaltyRemaining - seconds);
     if (f.penaltyRemaining < 1e-8) {
-      f.penaltyRemaining = 0; f.phase = 'cooldown'; f.ashId++;
+      f.penaltyRemaining = 0; f.phase = 'ready'; f.ashId++;
+      f.releaseRequired = held;
     }
     return;
   }
-  if (f.phase === 'cooldown') {
-    f.releaseRequired = held;
-    f.heat = Math.max(0, f.heat - seconds / COOLING_SECONDS);
-    if (f.heat < 1e-8) { f.heat = 0; f.phase = 'ready'; }
-    return;
-  }
+  // An empty ignition request must recover first, not award another penalty.
+  if (held && f.heat >= 1 - 1e-8) f.releaseRequired = true;
   if (held && !f.releaseRequired) {
     f.heat = Math.min(1, f.heat + seconds / FIRE_SECONDS);
     if (f.heat >= 1 - 1e-8) {

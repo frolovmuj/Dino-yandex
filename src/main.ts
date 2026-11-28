@@ -1,5 +1,5 @@
 import './style.css';
-import { createGame, startGame, pauseGame, resumeGame, returnToCheckpoint, stepGame, FIXED_STEP } from './game/simulation';
+import { createGame, startGame, pauseGame, resumeGame, returnToCheckpoint, stepGame, FIXED_STEP, CURRENT_SPEED } from './game/simulation';
 import { START_Z, FINISH_Z } from './game/course';
 import { createView } from './scene/view';
 import { createInput } from './input';
@@ -78,7 +78,7 @@ try {
         const oldFirePhase = state.fire.phase, oldAsh = state.fire.ashId;
         stepGame(state, controls, FIXED_STEP); accumulator -= FIXED_STEP;
         if (oldFirePhase !== 'penalty' && state.fire.phase === 'penalty') { toast('Перегрев! Секунда передышки — сейчас будет пепел.'); audio.effect('overheat'); }
-        if (state.fire.ashId !== oldAsh) { toast('Апчхи! Пепел вылетел — теперь остываем.'); audio.effect('ash'); }
+        if (state.fire.ashId !== oldAsh) { toast('Апчхи! Штраф окончен — огонь восстанавливается.'); audio.effect('ash'); }
         if (!oldCheckpoint && state.checkpoint) {
           toast('Контрольная точка! Впереди — вращающийся барьер.'); audio.effect('checkpoint'); syncPhase();
         }
@@ -95,15 +95,15 @@ try {
     audio.update(actualThrust, state.fire.intensity);
     view.render(state, actualThrust, dt);
     timer.textContent = formatTime(state.elapsed); speed.innerHTML = `${velocity.toFixed(1)} <small>м/с</small>`;
-    status.textContent = state.phase === 'ready' ? 'Готов к приключению' : state.phase === 'paused' ? 'Небольшая передышка' : state.phase === 'finished' ? 'Финиш!' : state.fire.phase === 'penalty' ? 'Перегрев — ждём пепел' : state.fire.phase === 'cooldown' ? 'Остываем после выдоха' : actualThrust ? 'Огненный дино-вперёд!' : velocity > 0.5 ? 'Плывём по инерции' : 'Выдохни немного огня';
+    status.textContent = state.phase === 'ready' ? 'Готов к приключению' : state.phase === 'paused' ? 'Небольшая передышка' : state.phase === 'finished' ? 'Финиш!' : state.fire.phase === 'penalty' ? 'Перегрев — ждём пепел' : actualThrust ? 'Огненный дино-вперёд!' : velocity <= CURRENT_SPEED + 0.15 && state.vz > 0 ? 'Течение несёт плот' : velocity > 0.5 ? 'Плывём по инерции' : 'Выдохни немного огня';
     const heat = Math.round(state.fire.heat * 100);
     const mode = state.fire.phase === 'ready' ? actualThrust ? 'burning' : heat > 0 ? 'cooling' : 'ready' : state.fire.phase;
     element('fire-panel').dataset.mode = mode;
     element('fire-fill').style.transform = `scaleX(${state.fire.heat})`;
     element('fire-meter').setAttribute('aria-valuenow', String(heat));
     element('fire-value').textContent = `${heat}%`;
-    element('fire-label').textContent = state.fire.phase === 'penalty' ? 'ПЕРЕГРЕВ' : state.fire.phase === 'cooldown' ? 'ОХЛАЖДЕНИЕ' : 'ЖАР ДИНО';
-    element('fire-state').textContent = state.fire.phase === 'penalty' ? `Пепел через ${state.fire.penaltyRemaining.toFixed(1)} с` : state.fire.phase === 'cooldown' ? `Остынет через ${(state.fire.heat * COOLING_SECONDS).toFixed(1)} с` : state.fire.releaseRequired ? 'Отпусти и нажми огонь снова' : !actualThrust && heat > 0 ? 'Остываем · можно выдыхать снова' : `Запас огня · ${((1 - state.fire.heat) * FIRE_SECONDS).toFixed(1)} с`;
+    element('fire-label').textContent = state.fire.phase === 'penalty' ? 'ПЕРЕГРЕВ' : 'ЖАР ДИНО';
+    element('fire-state').textContent = state.fire.phase === 'penalty' ? `Пепел через ${state.fire.penaltyRemaining.toFixed(1)} с` : state.fire.releaseRequired ? 'Отпусти и нажми огонь снова' : !actualThrust && heat > 0 ? `Восстановится за ${(state.fire.heat * COOLING_SECONDS).toFixed(1)} с · огонь доступен` : `Запас огня · ${((1 - state.fire.heat) * FIRE_SECONDS).toFixed(1)} с`;
     element('thrust').classList.toggle('locked', state.fire.phase !== 'ready');
     element('thrust').setAttribute('aria-disabled', String(state.fire.phase !== 'ready'));
     const progress = Math.max(0, Math.min(100, (state.z - START_Z) / (FINISH_Z - START_Z) * 100));

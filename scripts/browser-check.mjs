@@ -14,6 +14,9 @@ try {
   await page.locator('#loading').waitFor({ state: 'hidden', timeout: 30000 });
   await page.screenshot({ path: 'artifacts/desktop-start.png' });
   await page.locator('#start').click();
+  await page.waitForFunction(() => parseFloat(document.querySelector('#speed').textContent) > 0.2);
+  assert.ok(parseFloat(await page.locator('#route-fill').evaluate(el => el.style.width)) > 0, 'current advances route without fire');
+  assert.equal(await page.locator('#fire-meter').getAttribute('aria-valuenow'), '0');
   await page.keyboard.down('Space');
   await page.waitForFunction(() => parseFloat(document.querySelector('#speed').textContent) > 1);
   await page.keyboard.up('Space');
@@ -34,11 +37,12 @@ try {
   await page.waitForFunction(() => parseFloat(document.querySelector('#speed').textContent) > 0.5);
   await page.locator('#respawn').click();
   await page.waitForTimeout(200);
-  assert.ok(parseFloat(await page.locator('#speed').textContent()) < 0.1, 'respawn clears velocity and held thrust');
+  assert.ok(parseFloat(await page.locator('#speed').textContent()) <= 0.7, 'respawn clears powered velocity; only slow current remains');
+  assert.notEqual(await page.locator('#fire-panel').getAttribute('data-mode'), 'burning', 'respawn clears held fire');
   await page.keyboard.up('Space');
   await page.keyboard.press('Escape');
   await page.locator('#restart-paused').click();
-  assert.ok((await page.locator('#timer').textContent()).startsWith('00:00'));
+  await page.waitForFunction(() => document.querySelector('#timer').textContent.startsWith('00:00'), undefined, { timeout: 2000 });
   await context.close();
 
   const retina = await browser.newContext({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 2 });

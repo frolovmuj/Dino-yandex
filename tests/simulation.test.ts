@@ -14,6 +14,14 @@ test('holding thrust accelerates; releasing preserves inertia while water slows 
   advance(s, 0.2, input(0, 1, false));
   assert.ok(s.vz > 0 && s.vz < before); assert.ok(s.z > position);
 });
+test('river current carries an idle raft downstream slowly, only after starting', () => {
+  const s = createGame(); const start = s.z;
+  advance(s, 2, input(0, 1, false)); assert.equal(s.z, start);
+  startGame(s); advance(s, 8, input(0, 1, false));
+  assert.ok(s.z > start + 3); assert.ok(s.vz > 0.6 && s.vz <= 0.65);
+  assert.equal(s.fire.heat, 0);
+  pauseGame(s); const pausedZ = s.z; advance(s, 2, input(0, 1, false)); assert.equal(s.z, pausedZ);
+});
 test('opposing thrust brakes faster than coasting', () => {
   const a = createGame(); startGame(a); advance(a, 0.5);
   const b = structuredClone(a); advance(a, 0.1, input(0, -1)); advance(b, 0.1, input(0, 1, false));
@@ -21,7 +29,8 @@ test('opposing thrust brakes faster than coasting', () => {
 });
 test('diagonal aim is normalized and speed is bounded', () => {
   const s = createGame(); startGame(s); advance(s, 0.3, input(100, 100));
-  assert.ok(Math.abs(s.vx - s.vz) < 0.001);
+  const passive = createGame(); startGame(passive); advance(passive, 0.3, input(0, 1, false));
+  assert.ok(Math.abs(s.vx - (s.vz - passive.vz)) < 0.001);
   advance(s, 1.5); assert.ok(Math.hypot(s.vx, s.vz) <= MAX_SPEED + 0.001);
 });
 test('bank collision keeps raft inside navigable channel', () => {

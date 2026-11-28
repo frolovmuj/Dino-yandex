@@ -3,6 +3,7 @@ import { createFire, stepFire } from './fire.ts';
 import type { FireState } from './fire.ts';
 
 export const MAX_SPEED = 7.2;
+export const CURRENT_SPEED = 0.65;
 export const FIXED_STEP = 1 / 120;
 export type Phase = 'ready' | 'playing' | 'paused' | 'finished';
 export type GameEvent = 'none' | 'bump' | 'checkpoint' | 'respawn' | 'finish';
@@ -62,7 +63,8 @@ export function stepGame(s: GameState, input: GameInput, dt: number) {
     stepFire(s.fire, input.thrust, h, input.releaseId);
     if (s.fire.burning) { s.vx += s.aimX * 6.8 * h; s.vz += s.aimZ * 6.8 * h; }
     const drag = Math.exp(-0.52 * h);
-    s.vx *= drag; s.vz *= drag;
+    s.vx *= drag;
+    s.vz = CURRENT_SPEED + (s.vz - CURRENT_SPEED) * drag;
     const speed = Math.hypot(s.vx, s.vz);
     if (speed > MAX_SPEED) { s.vx *= MAX_SPEED / speed; s.vz *= MAX_SPEED / speed; }
     s.x += s.vx * h; s.z += s.vz * h;

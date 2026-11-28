@@ -32,12 +32,13 @@ try {
   await page.keyboard.up('Space');
   await page.locator('#resume').click();
   await page.keyboard.down('Space');
-  await page.waitForFunction(() => document.querySelector('#fire-panel').dataset.mode === 'cooldown');
+  await page.waitForFunction(() => document.querySelector('#fire-panel').dataset.mode === 'cooling');
+  assert.equal(await page.locator('#thrust').getAttribute('aria-disabled'), 'false', 'one-second penalty ends without an extra cooling lock');
   await page.waitForTimeout(50);
   await page.screenshot({ path: 'artifacts/fire-ash.png' });
-  await page.waitForFunction(() => document.querySelector('#fire-panel').dataset.mode === 'ready', undefined, { timeout: 20000 });
-  await page.waitForTimeout(150);
-  assert.equal(await page.locator('#fire-panel').getAttribute('data-mode'), 'ready', 'held button does not auto restart after cooldown');
+  await page.waitForFunction(() => +document.querySelector('#fire-meter').getAttribute('aria-valuenow') <= 85);
+  assert.ok(+(await page.locator('#fire-meter').getAttribute('aria-valuenow')) > 50, 'reserve is only partially replenished');
+  assert.equal(await page.locator('#fire-panel').getAttribute('data-mode'), 'cooling', 'held button does not auto restart after penalty');
   assert.match(await page.locator('#fire-state').textContent(), /Отпусти/);
   await page.keyboard.up('Space');
   await page.keyboard.down('Space');
@@ -58,5 +59,5 @@ try {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await mobileContext.close();
   assert.deepEqual(errors, []);
-  console.log('Fire browser checks passed: partial cooling/reignition, overheat, frozen one-second penalty, ash/cooldown and deliberate restart.');
+  console.log('Fire browser checks passed: fast partial recovery, one-second penalty only, ash and firing before full recovery.');
 } finally { await browser.close(); }
