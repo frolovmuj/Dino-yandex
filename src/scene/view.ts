@@ -1,0 +1,58 @@
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { Scene } from '@babylonjs/core/scene';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Camera } from '@babylonjs/core/Cameras/camera';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Plane } from '@babylonjs/core/Maths/math.plane';
+import '@babylonjs/core/Culling/ray';
+import '@babylonjs/core/Rendering/outlineRenderer';
+import type { GameState } from '../game/simulation';
+import { createWorld } from './world';
+import { createDinosaur } from './dinosaur';
+
+export function createView(canvas: HTMLCanvasElement) {
+  const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+  engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio / 1.5));
+  const scene = new Scene(engine); scene.clearColor = Color4.FromHexString('#f0c49eff');
+  scene.fogMode = Scene.FOGMODE_LINEAR; scene.fogStart = 45; scene.fogEnd = 100;
+  scene.fogColor = Color3.FromHexString('#f0c49e'); scene.ambientColor = new Color3(0.2, 0.2, 0.17);
+  const camera = new FreeCamera('follow camera', new Vector3(0, 18, -13), scene);
+  camera.minZ = 0.1; camera.maxZ = 150; camera.fov = 0.78;
+  const light = new HemisphericLight('soft sky', new Vector3(-0.3, 1, -0.4), scene);
+  light.intensity = 0.85; light.groundColor = Color3.FromHexString('#9ba47d');
+  const sun = new DirectionalLight('afternoon sun', new Vector3(0.6, -1, 0.5), scene);
+  sun.intensity = 0.35; sun.diffuse = Color3.FromHexString('#fff1d1');
+  const world = createWorld(scene), character = createDinosaur(scene);
+  let time = 0, lastX = 0, lastZ = 4, firstFrame = true;
+  const waterPlane = new Plane(0, 1, 0, 0);
+  return {
+    render(state: GameState, thrust: boolean, dt: number) {
+      time += dt;
+      if (firstFrame || Math.hypot(state.x - lastX, state.z - lastZ) > 12) { lastX = state.x; lastZ = state.z; firstFrame = false; }
+      const easing = 1 - Math.exp(-dt * 5);
+      lastX += (state.x - lastX) * easing; lastZ += (state.z - lastZ) * easing;
+      const portrait = engine.getRenderWidth() / engine.getRenderHeight() < 0.8;
+      camera.fovMode = portrait ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
+      camera.fov = portrait ? 0.6 : 0.78;
+      camera.position.set(lastX + (portrait ? 0 : 3.1), 18, lastZ - 14);
+      camera.setTarget(new Vector3(lastX, 0, lastZ + (portrait ? 5 : 6)));
+      character.update(state.x, state.z, state.aimX, state.aimZ, Math.hypot(state.vx, state.vz), thrust, dt, time);
+      world.update(time, state.elapsed, state.checkpoint); scene.render();
+    },
+    aimAt(clientX: number, clientY: number): { x: number; z: number } | null {
+      const rect = canvas.getBoundingClientRect();
+      // Babylon applies hardwareScalingLevel internally; picking takes CSS pixels.
+      const ray = scene.createPickingRay(clientX - rect.left, clientY - rect.top, Matrix.Identity(), camera);
+      const distance = ray.intersectsPlane(waterPlane);
+      if (distance === null) return null;
+      const point = ray.origin.add(ray.direction.scale(distance));
+      return { x: point.x - character.root.position.x, z: point.z - character.root.position.z };
+    },
+    resize() { engine.resize(); },
+    ready() { return scene.whenReadyAsync(); },
+    dispose() { scene.dispose(); engine.dispose(); },
+  };
+}

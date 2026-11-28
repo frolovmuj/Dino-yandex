@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#216563" />
+    <meta name="description" content="Динозавр, плот и немного реактивной тяги. Пройди водную трассу в DINO DRIFT." />
+    <title>DINO DRIFT — динозавр на плоту</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <canvas id="game" aria-label="Трёхмерная водная трасса с динозавром на плоту"></canvas>
+    <div id="loading"><span class="loading-dino">✦</span><strong>Собираем плот…</strong><span>Почти готовы к отплытию</span></div>
+    <div class="ui">
+      <header class="topbar">
+        <div class="brand"><span class="brand-icon">✳</span><div>DINO<span>DRIFT</span><small>МАЛЕНЬКОЕ БОЛЬШОЕ ПРИКЛЮЧЕНИЕ</small></div></div>
+        <div class="timer-panel"><span class="timer-icon">◷</span><div><small>ВРЕМЯ ЗАПЛЫВА</small><strong id="timer">00:00.0</strong></div></div>
+        <div class="top-actions"><span class="prototype-tag">ПРОТОТИП 01</span><button id="mute" class="icon-button" aria-label="Выключить звук" title="Выключить звук">♫</button><button id="pause" class="icon-button" aria-label="Пауза" title="Пауза · Esc">Ⅱ</button></div>
+      </header>
+      <div class="level-label"><span class="eyebrow">МАРШРУТ 01 <i></i> КАНЬОН</span><span>Тихая заводь</span></div>
+      <div class="game-stats"><span><i class="status-dot"></i> <b id="status">Готов к приключению</b></span><span id="speed">0.0 <small>м/с</small></span></div>
+      <div id="toast" role="status" aria-live="polite"></div>
+      <section id="intro" class="overlay intro-overlay" aria-label="Начало игры">
+        <div class="intro-card">
+          <span class="chapter-tag">ПЕРВЫЙ ЗАПЛЫВ</span>
+          <h1>Маленький дино.<br>Большое <em>плавание.</em></h1>
+          <p>Плот без вёсел. Дино с характером.<br>А весь двигатель — у тебя под хвостом.</p>
+          <div class="intro-instructions"><span class="instruction-icon">↗</span><div><strong>Выбирай направление</strong><span class="desktop-copy">Двигай мышь — дино повернётся</span><span class="touch-copy">Направляй дино левым джойстиком</span></div></div>
+          <div class="intro-instructions"><span class="instruction-icon">≋</span><div><strong>Дай немного газу</strong><span class="desktop-copy">Удерживай пробел для тяги</span><span class="touch-copy">Удерживай правую кнопку для тяги</span></div></div>
+          <button id="start" class="primary-button">Поплыли! <span>↗</span></button>
+          <div class="intro-note">Без спешки. До финиша — целая река.</div>
+        </div>
+      </section>
+      <section id="pause-overlay" class="overlay modal-overlay" aria-label="Игра на паузе" hidden><div class="modal-card"><span class="chapter-tag">МОЖНО ВЫДОХНУТЬ</span><h2>Дино отдыхает.</h2><p>Река подождёт. Продолжим, когда будешь готов.</p><button id="resume" class="primary-button">Продолжить <span>↗</span></button><button id="restart-paused" class="text-button">Начать сначала</button></div></section>
+      <section id="finish-overlay" class="overlay modal-overlay" aria-label="Финиш" hidden><div class="modal-card"><span class="finish-star">✦</span><span class="chapter-tag">БЕРЕГ ДОСТИГНУТ</span><h2>Вот это заплыв!</h2><p>Маленький дино, большая победа.</p><div id="finish-time" class="finish-time">00:00.0</div><span id="finish-respawns" class="finish-detail"></span><button id="restart-finished" class="primary-button">Ещё один заплыв <span>↗</span></button></div></section>
+      <footer class="bottom-hud">
+        <div class="desktop-controls"><span><kbd>МЫШЬ</kbd> направление</span><span><kbd>ПРОБЕЛ</kbd> тяга</span><span><kbd>ESC</kbd> пауза</span></div>
+        <div class="route"><div class="route-labels"><span>СТАРТ</span><span id="checkpoint-label">КОНТРОЛЬНАЯ ТОЧКА</span><span>ФИНИШ</span></div><div class="route-track"><div id="route-fill"></div><i class="route-checkpoint"></i><span id="route-dino">●</span></div></div>
+        <button id="respawn" class="respawn-button" title="Вернуться к контрольной точке">↶ <span>Вернуть плот</span></button>
+      </footer>
+      <div id="touch-controls"><div id="joystick" aria-label="Джойстик направления"><span class="stick-direction">↑</span><div id="joystick-knob"></div></div><button id="thrust" aria-label="Удерживать тягу"><span>≋</span><small>ТЯГА</small></button></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
