@@ -29,25 +29,31 @@
 
 - [x] Create `codex/canyon-look` and snapshot supplied draft separately.
 - [x] Run baseline strict typecheck and 23 unit tests.
-- [ ] Add reproducible browser capture for start, middle, checkpoint, barrier, finish, fire and pause at 1440×900/DPR 2.
-- [ ] Capture last committed working scene as “before”; record which revision was used.
+- [x] Add reproducible browser capture for start, middle, checkpoint, barrier, finish, fire and pause at 1440×900/DPR 2.
+- [x] Capture last committed working scene as “before”; record which revision was used.
 
 ### Task 2: Merge environment and renderer
 
-- [ ] Restore palms, bank variation/outcrops, nests and detailed coral barrier from main.
-- [ ] Adopt draft strata/AO, faceted cool boulders, groves and bank details; keep decorative stones within real collision bounds.
-- [ ] Add unified LOOK and low/medium/high URL presets; correct tone mapping, water uniforms and shadows.
-- [ ] Verify browser shader compilation and scene invariants, then typecheck/build/tests; commit.
+- [x] Restore palms, bank variation/outcrops, nests and detailed coral barrier from main.
+- [x] Adopt draft strata/AO, faceted cool boulders, groves and bank details; keep decorative stones within real collision bounds.
+- [x] Add unified LOOK and low/medium/high URL presets; correct tone mapping, water uniforms and shadows.
+- [x] Verify browser shader compilation and scene invariants, then typecheck/build/tests; commit.
 
 ### Task 3: Visual tuning and performance
 
-- [ ] Inspect and compare all seven before/after pairs; tune one parameter group at a time.
-- [ ] Measure engine FPS, frame times, draw calls and active meshes for each preset with hardware information.
-- [ ] Verify DPR 2 aiming, desktop/mobile resize, fire, pause and console; run existing browser and production checks.
-- [ ] Save final screenshots, raw metrics and settings/limitations report; commit validated result.
+- [x] Inspect and compare all seven before/after pairs; tune one parameter group at a time.
+- [x] Measure engine FPS, frame times, draw calls and active meshes for each preset with hardware information.
+- [x] Verify DPR 2 aiming, desktop/mobile resize, fire, pause and console; run existing browser and production checks.
+- [x] Save final screenshots, raw metrics and settings/limitations report; commit validated result.
 
 ## Execution notes
 
 - Working in place on the requested branch preserves dirty user inputs; an additional worktree would omit them.
 - Dependencies are already installed through Yarn PnP, so use `yarn` commands without modifying lockfiles.
 - No lint script/configuration exists; report that explicitly, use strict compiler and whitespace checks.
+
+## Completion evidence
+
+- Final source and screenshots verified at 1440×900/DPR 2 for low, medium, high; 600 measured frames per scenario.
+- Independent review findings (LDR water and instance shadows) reproduced RED, fixed GREEN; geometry regression likewise caught seven driftwood intrusions and now passes.
+- Exact results, settings, scope constraints and limitations are in `docs/superpowers/verification/2026-11-29-canyon-look.md`.
