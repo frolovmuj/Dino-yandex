@@ -4,7 +4,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { FireState } from '../game/fire';
+import type { FireState } from '../game/fire.ts';
 
 export function createFireEffects(scene: Scene, mouth: TransformNode) {
   const material = (name: string, hex: string, alpha: number) => {

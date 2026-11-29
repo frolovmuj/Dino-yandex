@@ -3,7 +3,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import type { Scene } from '@babylonjs/core/scene.js';
-import type { GameState } from '../game/simulation';
+import type { GameState } from '../game/simulation.ts';
 import { createDinoModel } from './dino-model.ts';
 import { createFireEffects } from './fire-effects.ts';
 

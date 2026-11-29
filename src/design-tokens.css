@@ -1,0 +1,15 @@
+@import url('https://fonts.googleapis.com/css2?family=Rubik:wght@700;800;900&display=swap');
+
+:root {
+  color-scheme: light;
+  --ui-cream: #F6EFE2;
+  --ui-ink: #183D3D;
+  --ui-muted: #5E6B64;
+  --ui-orange: #D95D24;
+  --ui-orange-edge: #9E3D12;
+  --ui-teal: #156064;
+  --ui-teal-edge: #0C3B3E;
+  --ui-aqua: #2A9D8F;
+  --ui-card-shadow: 0 6px 0 rgba(24, 61, 61, 0.25);
+  --ui-font: 'Rubik', 'Trebuchet MS', Arial, sans-serif;
+}

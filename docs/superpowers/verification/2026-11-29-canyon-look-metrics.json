@@ -1,0 +1,1745 @@
+{
+  "low": {
+    "stage": "after",
+    "quality": "low",
+    "samplesPerScenario": 600,
+    "inspection": {
+      "renderSize": [
+        1440,
+        900
+      ],
+      "gpu": {
+        "vendor": "Google Inc. (Apple)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "webGL": 2,
+      "ready": true,
+      "riverReady": true,
+      "edges": 1551,
+      "normals": [
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 10080
+        },
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 10080
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        }
+      ],
+      "sourceMeshes": [
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 46,
+          "origin": false
+        },
+        {
+          "name": "rock moss",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 85,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 43,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 62,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 61,
+          "origin": false
+        },
+        {
+          "name": "lily pad",
+          "instances": 36,
+          "origin": false
+        },
+        {
+          "name": "fan palm",
+          "instances": 24,
+          "origin": false
+        },
+        {
+          "name": "tree trunk",
+          "instances": 85,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 36,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 21,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 15,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 28,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 84,
+          "origin": false
+        },
+        {
+          "name": "grass blade",
+          "instances": 113,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 1,
+          "origin": false
+        },
+        {
+          "name": "grass blade",
+          "instances": 116,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 4,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 2,
+          "origin": false
+        },
+        {
+          "name": "driftwood",
+          "instances": 9,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "dino print",
+          "instances": 111,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "rib",
+          "instances": 9,
+          "origin": false
+        },
+        {
+          "name": "spine",
+          "instances": 1,
+          "origin": false
+        }
+      ],
+      "casterNames": [
+        "bank outcrop",
+        "outcrop debris",
+        "i",
+        "river rock",
+        "fan palm",
+        "tree trunk",
+        "tree crown",
+        "driftwood",
+        "mesa",
+        "egg",
+        "rib",
+        "spine",
+        "coral beam",
+        "side-facing coral spikes",
+        "reef base",
+        "coral support",
+        "coral pivot cap",
+        "dino-skull",
+        "dino-muzzle",
+        "dino-nostril",
+        "dino-cheek",
+        "dino-smile",
+        "dino-open-mouth",
+        "dino-lower-jaw",
+        "dino-tongue",
+        "dino-eye-left",
+        "dino-pupil",
+        "dino-eye-highlight",
+        "dino-eye-right",
+        "dino-party-hat",
+        "dino-hat-pompom",
+        "dino-body",
+        "dino-belly",
+        "dino-leg",
+        "dino-foot",
+        "dino-claw",
+        "dino-hand",
+        "dino-back-spike",
+        "dino-tail-shape",
+        "dino-tail-spike"
+      ],
+      "casterCount": 660,
+      "fireCasters": [],
+      "meshCount": 1334,
+      "missingInstanceCasters": 0,
+      "rockBounds": [
+        {
+          "radius": 1.65,
+          "extent": 1.6276157797142579,
+          "stones": 3
+        },
+        {
+          "radius": 1.9,
+          "extent": 1.874224271071679,
+          "stones": 3
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.0715109792948794,
+          "stones": 3
+        },
+        {
+          "radius": 1.5,
+          "extent": 1.479650704498329,
+          "stones": 3
+        },
+        {
+          "radius": 1.8,
+          "extent": 1.775580887002929,
+          "stones": 3
+        },
+        {
+          "radius": 1.65,
+          "extent": 1.6276157924756782,
+          "stones": 3
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.0715110482180688,
+          "stones": 3
+        },
+        {
+          "radius": 1.2,
+          "extent": 1.1837207434099963,
+          "stones": 3
+        }
+      ],
+      "intrudingLogs": 0,
+      "preserved": {
+        "palms": 25,
+        "outcrops": 4,
+        "coral": true
+      },
+      "fireEmission": 3,
+      "pauseFreezesWater": true,
+      "postProcess": true,
+      "waterDefines": [
+        "#define VIGNETTEBLENDMODEMULTIPLY",
+        "#define TONEMAPPING 0",
+        "#define SAMPLER3DGREENDEPTH",
+        "#define SAMPLER3DBGRMAP",
+        "#define IMAGEPROCESSINGPOSTPROCESS"
+      ],
+      "aim": {
+        "x": 1.0672151794066664e-05,
+        "z": 5.999347612364133
+      }
+    },
+    "performance": [
+      {
+        "label": "middle",
+        "engineFps": 59.928086296460776,
+        "measuredFps": 60.001200024001605,
+        "p95FrameMs": 17.5999999998603,
+        "drawCalls": 197,
+        "activeMeshes": 236
+      },
+      {
+        "label": "fire",
+        "engineFps": 59.96402158706992,
+        "measuredFps": 59.99820005399949,
+        "p95FrameMs": 17.4000000001397,
+        "drawCalls": 220.24666666666667,
+        "activeMeshes": 250.24666666666667
+      },
+      {
+        "label": "barrier",
+        "engineFps": 59.99999999999988,
+        "measuredFps": 60.00240009600328,
+        "p95FrameMs": 17.399999999906868,
+        "drawCalls": 197,
+        "activeMeshes": 200
+      }
+    ],
+    "resized": {
+      "size": [
+        1000,
+        700
+      ],
+      "aim": {
+        "x": 1.0841069186362517e-05,
+        "z": 6.0008297522973635
+      }
+    },
+    "portrait": {
+      "size": [
+        390,
+        844
+      ],
+      "aim": {
+        "x": 7.168826234638104e-06,
+        "z": 4.999090310998781
+      }
+    },
+    "messages": []
+  },
+  "medium": {
+    "stage": "after",
+    "quality": "medium",
+    "samplesPerScenario": 600,
+    "inspection": {
+      "renderSize": [
+        2160,
+        1350
+      ],
+      "gpu": {
+        "vendor": "Google Inc. (Apple)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "webGL": 2,
+      "ready": true,
+      "riverReady": true,
+      "edges": 1551,
+      "normals": [
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 10080
+        },
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 10080
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        }
+      ],
+      "sourceMeshes": [
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 58,
+          "origin": false
+        },
+        {
+          "name": "rock moss",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 97,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 56,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 96,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 96,
+          "origin": false
+        },
+        {
+          "name": "lily pad",
+          "instances": 56,
+          "origin": false
+        },
+        {
+          "name": "fan palm",
+          "instances": 24,
+          "origin": false
+        },
+        {
+          "name": "tree trunk",
+          "instances": 124,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 52,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 21,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 17,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 124,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 46,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 5,
+          "origin": false
+        },
+        {
+          "name": "grass blade",
+          "instances": 179,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 2,
+          "origin": false
+        },
+        {
+          "name": "grass blade",
+          "instances": 179,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 5,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 4,
+          "origin": false
+        },
+        {
+          "name": "driftwood",
+          "instances": 9,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "dino print",
+          "instances": 111,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "rib",
+          "instances": 9,
+          "origin": false
+        },
+        {
+          "name": "spine",
+          "instances": 1,
+          "origin": false
+        }
+      ],
+      "casterNames": [
+        "bank outcrop",
+        "outcrop debris",
+        "i",
+        "river rock",
+        "fan palm",
+        "tree trunk",
+        "tree crown",
+        "driftwood",
+        "mesa",
+        "egg",
+        "rib",
+        "spine",
+        "coral beam",
+        "side-facing coral spikes",
+        "reef base",
+        "coral support",
+        "coral pivot cap",
+        "dino-skull",
+        "dino-muzzle",
+        "dino-nostril",
+        "dino-cheek",
+        "dino-smile",
+        "dino-open-mouth",
+        "dino-lower-jaw",
+        "dino-tongue",
+        "dino-eye-left",
+        "dino-pupil",
+        "dino-eye-highlight",
+        "dino-eye-right",
+        "dino-party-hat",
+        "dino-hat-pompom",
+        "dino-body",
+        "dino-belly",
+        "dino-leg",
+        "dino-foot",
+        "dino-claw",
+        "dino-hand",
+        "dino-back-spike",
+        "dino-tail-shape",
+        "dino-tail-spike"
+      ],
+      "casterCount": 814,
+      "fireCasters": [],
+      "meshCount": 1710,
+      "missingInstanceCasters": 0,
+      "rockBounds": [
+        {
+          "radius": 1.65,
+          "extent": 1.6276157797142579,
+          "stones": 3
+        },
+        {
+          "radius": 1.9,
+          "extent": 1.874224271071679,
+          "stones": 3
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.0715109792948794,
+          "stones": 3
+        },
+        {
+          "radius": 1.5,
+          "extent": 1.479650704498329,
+          "stones": 3
+        },
+        {
+          "radius": 1.8,
+          "extent": 1.775580887002929,
+          "stones": 3
+        },
+        {
+          "radius": 1.65,
+          "extent": 1.6276157924756782,
+          "stones": 3
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.0715110482180688,
+          "stones": 3
+        },
+        {
+          "radius": 1.2,
+          "extent": 1.1837207434099963,
+          "stones": 3
+        }
+      ],
+      "intrudingLogs": 0,
+      "preserved": {
+        "palms": 25,
+        "outcrops": 4,
+        "coral": true
+      },
+      "fireEmission": 3,
+      "pauseFreezesWater": true,
+      "postProcess": true,
+      "waterDefines": [
+        "#define VIGNETTEBLENDMODEMULTIPLY",
+        "#define TONEMAPPING 0",
+        "#define SAMPLER3DGREENDEPTH",
+        "#define SAMPLER3DBGRMAP",
+        "#define IMAGEPROCESSINGPOSTPROCESS"
+      ],
+      "aim": {
+        "x": 1.0672151794066664e-05,
+        "z": 5.999347612364133
+      }
+    },
+    "performance": [
+      {
+        "label": "middle",
+        "engineFps": 59.90415335465501,
+        "measuredFps": 60.00240009600328,
+        "p95FrameMs": 17.300000000279397,
+        "drawCalls": 201,
+        "activeMeshes": 271
+      },
+      {
+        "label": "fire",
+        "engineFps": 60.00000000000038,
+        "measuredFps": 60.00240009600328,
+        "p95FrameMs": 17.399999999906868,
+        "drawCalls": 225.18166666666667,
+        "activeMeshes": 303.1816666666667
+      },
+      {
+        "label": "barrier",
+        "engineFps": 60.00000000000031,
+        "measuredFps": 59.99640021598927,
+        "p95FrameMs": 17.5,
+        "drawCalls": 201,
+        "activeMeshes": 227
+      }
+    ],
+    "resized": {
+      "size": [
+        1500,
+        1050
+      ],
+      "aim": {
+        "x": 1.0841069186362517e-05,
+        "z": 6.0008297522973635
+      }
+    },
+    "portrait": {
+      "size": [
+        585,
+        1266
+      ],
+      "aim": {
+        "x": 7.168826234638104e-06,
+        "z": 4.999090310998781
+      }
+    },
+    "messages": []
+  },
+  "high": {
+    "stage": "after",
+    "quality": "high",
+    "samplesPerScenario": 600,
+    "inspection": {
+      "renderSize": [
+        2880,
+        1800
+      ],
+      "gpu": {
+        "vendor": "Google Inc. (Apple)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "webGL": 2,
+      "ready": true,
+      "riverReady": true,
+      "edges": 1551,
+      "normals": [
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 10080
+        },
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 10080
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        }
+      ],
+      "sourceMeshes": [
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 73,
+          "origin": false
+        },
+        {
+          "name": "rock moss",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 112,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 71,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 137,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 137,
+          "origin": false
+        },
+        {
+          "name": "lily pad",
+          "instances": 80,
+          "origin": false
+        },
+        {
+          "name": "fan palm",
+          "instances": 24,
+          "origin": false
+        },
+        {
+          "name": "tree trunk",
+          "instances": 167,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 68,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 29,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 21,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 170,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 56,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "grass blade",
+          "instances": 260,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 5,
+          "origin": false
+        },
+        {
+          "name": "grass blade",
+          "instances": 257,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 8,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "driftwood",
+          "instances": 9,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "dino print",
+          "instances": 111,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "rib",
+          "instances": 9,
+          "origin": false
+        },
+        {
+          "name": "spine",
+          "instances": 1,
+          "origin": false
+        }
+      ],
+      "casterNames": [
+        "bank outcrop",
+        "outcrop debris",
+        "i",
+        "river rock",
+        "fan palm",
+        "tree trunk",
+        "tree crown",
+        "driftwood",
+        "mesa",
+        "egg",
+        "rib",
+        "spine",
+        "coral beam",
+        "side-facing coral spikes",
+        "reef base",
+        "coral support",
+        "coral pivot cap",
+        "dino-skull",
+        "dino-muzzle",
+        "dino-nostril",
+        "dino-cheek",
+        "dino-smile",
+        "dino-open-mouth",
+        "dino-lower-jaw",
+        "dino-tongue",
+        "dino-eye-left",
+        "dino-pupil",
+        "dino-eye-highlight",
+        "dino-eye-right",
+        "dino-party-hat",
+        "dino-hat-pompom",
+        "dino-body",
+        "dino-belly",
+        "dino-leg",
+        "dino-foot",
+        "dino-claw",
+        "dino-hand",
+        "dino-back-spike",
+        "dino-tail-shape",
+        "dino-tail-spike"
+      ],
+      "casterCount": 988,
+      "fireCasters": [],
+      "meshCount": 2158,
+      "missingInstanceCasters": 0,
+      "rockBounds": [
+        {
+          "radius": 1.65,
+          "extent": 1.6276157797142579,
+          "stones": 3
+        },
+        {
+          "radius": 1.9,
+          "extent": 1.874224271071679,
+          "stones": 3
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.0715109792948794,
+          "stones": 3
+        },
+        {
+          "radius": 1.5,
+          "extent": 1.479650704498329,
+          "stones": 3
+        },
+        {
+          "radius": 1.8,
+          "extent": 1.775580887002929,
+          "stones": 3
+        },
+        {
+          "radius": 1.65,
+          "extent": 1.6276157924756782,
+          "stones": 3
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.0715110482180688,
+          "stones": 3
+        },
+        {
+          "radius": 1.2,
+          "extent": 1.1837207434099963,
+          "stones": 3
+        }
+      ],
+      "intrudingLogs": 0,
+      "preserved": {
+        "palms": 25,
+        "outcrops": 4,
+        "coral": true
+      },
+      "fireEmission": 3,
+      "pauseFreezesWater": true,
+      "postProcess": true,
+      "waterDefines": [
+        "#define VIGNETTEBLENDMODEMULTIPLY",
+        "#define TONEMAPPING 0",
+        "#define SAMPLER3DGREENDEPTH",
+        "#define SAMPLER3DBGRMAP",
+        "#define IMAGEPROCESSINGPOSTPROCESS"
+      ],
+      "aim": {
+        "x": 1.0672151794066664e-05,
+        "z": 5.999347612364133
+      }
+    },
+    "performance": [
+      {
+        "label": "middle",
+        "engineFps": 59.94005994006008,
+        "measuredFps": 60.0018000540005,
+        "p95FrameMs": 17.399999999906868,
+        "drawCalls": 203,
+        "activeMeshes": 332
+      },
+      {
+        "label": "fire",
+        "engineFps": 59.76095617529895,
+        "measuredFps": 59.995800293978306,
+        "p95FrameMs": 17.5,
+        "drawCalls": 225.175,
+        "activeMeshes": 360.175
+      },
+      {
+        "label": "barrier",
+        "engineFps": 59.88023952095807,
+        "measuredFps": 60.001200024001605,
+        "p95FrameMs": 18.5,
+        "drawCalls": 203,
+        "activeMeshes": 277
+      }
+    ],
+    "resized": {
+      "size": [
+        2000,
+        1400
+      ],
+      "aim": {
+        "x": 1.0841069186362517e-05,
+        "z": 6.0008297522973635
+      }
+    },
+    "portrait": {
+      "size": [
+        780,
+        1688
+      ],
+      "aim": {
+        "x": 7.168826234638104e-06,
+        "z": 4.999090310998781
+      }
+    },
+    "messages": []
+  },
+  "before": {
+    "stage": "before",
+    "quality": "high",
+    "samplesPerScenario": 120,
+    "inspection": {
+      "renderSize": [
+        1080,
+        675
+      ],
+      "gpu": {
+        "vendor": "Google Inc. (Apple)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "webGL": 2,
+      "ready": true,
+      "riverReady": true,
+      "edges": 1551,
+      "normals": [
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 7560
+        },
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 7560
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        }
+      ],
+      "sourceMeshes": [
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 18,
+          "origin": false
+        },
+        {
+          "name": "rock moss",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 57,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 16,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 144,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 115,
+          "origin": false
+        },
+        {
+          "name": "lily pad",
+          "instances": 114,
+          "origin": false
+        },
+        {
+          "name": "fan palm",
+          "instances": 24,
+          "origin": false
+        },
+        {
+          "name": "bank bush",
+          "instances": 1,
+          "origin": false
+        },
+        {
+          "name": "bank bush",
+          "instances": 4,
+          "origin": false
+        },
+        {
+          "name": "bank bush",
+          "instances": 10,
+          "origin": false
+        },
+        {
+          "name": "bank bush",
+          "instances": 1,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "dino print",
+          "instances": 111,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "rib",
+          "instances": 9,
+          "origin": false
+        },
+        {
+          "name": "spine",
+          "instances": 1,
+          "origin": false
+        }
+      ],
+      "casterNames": [
+        "bank outcrop",
+        "outcrop debris",
+        "river rock",
+        "fan palm",
+        "bank bush",
+        "mesa",
+        "egg",
+        "rib",
+        "spine",
+        "coral beam",
+        "side-facing coral spikes",
+        "reef base",
+        "coral support",
+        "coral pivot cap",
+        "dino-skull",
+        "dino-muzzle",
+        "dino-nostril",
+        "dino-cheek",
+        "dino-smile",
+        "dino-open-mouth",
+        "dino-lower-jaw",
+        "dino-tongue",
+        "dino-eye-left",
+        "dino-pupil",
+        "dino-eye-highlight",
+        "dino-eye-right",
+        "dino-party-hat",
+        "dino-hat-pompom",
+        "dino-body",
+        "dino-belly",
+        "dino-leg",
+        "dino-foot",
+        "dino-claw",
+        "dino-hand",
+        "dino-back-spike",
+        "dino-tail-shape",
+        "dino-tail-spike"
+      ],
+      "casterCount": 74,
+      "fireCasters": [],
+      "meshCount": 956,
+      "missingInstanceCasters": 235,
+      "rockBounds": [
+        {
+          "radius": 1.65,
+          "extent": 1.9667153457759443,
+          "stones": 1
+        },
+        {
+          "radius": 1.9,
+          "extent": 2.2647025032367925,
+          "stones": 1
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.5030921701760245,
+          "stones": 1
+        },
+        {
+          "radius": 1.5,
+          "extent": 1.7879230867093674,
+          "stones": 1
+        },
+        {
+          "radius": 1.8,
+          "extent": 2.1455075716075536,
+          "stones": 1
+        },
+        {
+          "radius": 1.65,
+          "extent": 1.9667152759354773,
+          "stones": 1
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.50309220575675,
+          "stones": 1
+        },
+        {
+          "radius": 1.2,
+          "extent": 1.4303385313722627,
+          "stones": 1
+        }
+      ],
+      "preserved": {
+        "palms": 25,
+        "outcrops": 4,
+        "coral": true
+      },
+      "fireEmission": 1,
+      "pauseFreezesWater": true,
+      "postProcess": false,
+      "waterDefines": [],
+      "aim": {
+        "x": 1.0672151794066664e-05,
+        "z": 5.999347612364133
+      }
+    },
+    "performance": [
+      {
+        "label": "middle",
+        "engineFps": 60.00000000000006,
+        "measuredFps": 59.985003749062734,
+        "p95FrameMs": 17.299999999813735,
+        "drawCalls": 186,
+        "activeMeshes": 226
+      },
+      {
+        "label": "fire",
+        "engineFps": 59.952038369315744,
+        "measuredFps": 59.99100134979613,
+        "p95FrameMs": 17.399999999906868,
+        "drawCalls": 211.29166666666666,
+        "activeMeshes": 227.29166666666666
+      },
+      {
+        "label": "barrier",
+        "engineFps": 60.02400960383599,
+        "measuredFps": 60.00600060005861,
+        "p95FrameMs": 17.4000000001397,
+        "drawCalls": 190,
+        "activeMeshes": 200
+      }
+    ],
+    "resized": {
+      "size": [
+        750,
+        525
+      ],
+      "aim": {
+        "x": 1.0841069186362517e-05,
+        "z": 6.0008297522973635
+      }
+    },
+    "portrait": {
+      "size": [
+        292,
+        633
+      ],
+      "aim": {
+        "x": 0.01387027658733353,
+        "z": 5.000676330136372
+      }
+    },
+    "messages": []
+  },
+  "ldr": {
+    "stage": "ldr",
+    "quality": "high",
+    "samplesPerScenario": 120,
+    "inspection": {
+      "renderSize": [
+        2880,
+        1800
+      ],
+      "gpu": {
+        "vendor": "Google Inc. (Apple)",
+        "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "webGL": 2,
+      "ready": true,
+      "riverReady": true,
+      "edges": 1551,
+      "normals": [
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 10080
+        },
+        {
+          "name": "canyon wall",
+          "down": 0,
+          "total": 10080
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        },
+        {
+          "name": "plateau",
+          "down": 0,
+          "total": 6720
+        }
+      ],
+      "sourceMeshes": [
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "outcrop debris",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 73,
+          "origin": false
+        },
+        {
+          "name": "rock moss",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 112,
+          "origin": false
+        },
+        {
+          "name": "river rock",
+          "instances": 71,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 137,
+          "origin": false
+        },
+        {
+          "name": "reed",
+          "instances": 137,
+          "origin": false
+        },
+        {
+          "name": "lily pad",
+          "instances": 80,
+          "origin": false
+        },
+        {
+          "name": "fan palm",
+          "instances": 24,
+          "origin": false
+        },
+        {
+          "name": "tree trunk",
+          "instances": 167,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 68,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 29,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 21,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 170,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 56,
+          "origin": false
+        },
+        {
+          "name": "tree crown",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "grass blade",
+          "instances": 260,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 5,
+          "origin": false
+        },
+        {
+          "name": "grass blade",
+          "instances": 257,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 8,
+          "origin": false
+        },
+        {
+          "name": "flower",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "driftwood",
+          "instances": 9,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "mesa",
+          "instances": 25,
+          "origin": false
+        },
+        {
+          "name": "dino print",
+          "instances": 111,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 7,
+          "origin": false
+        },
+        {
+          "name": "egg",
+          "instances": 3,
+          "origin": false
+        },
+        {
+          "name": "rib",
+          "instances": 9,
+          "origin": false
+        },
+        {
+          "name": "spine",
+          "instances": 1,
+          "origin": false
+        }
+      ],
+      "casterNames": [
+        "bank outcrop",
+        "outcrop debris",
+        "i",
+        "river rock",
+        "fan palm",
+        "tree trunk",
+        "tree crown",
+        "driftwood",
+        "mesa",
+        "egg",
+        "rib",
+        "spine",
+        "coral beam",
+        "side-facing coral spikes",
+        "reef base",
+        "coral support",
+        "coral pivot cap",
+        "dino-skull",
+        "dino-muzzle",
+        "dino-nostril",
+        "dino-cheek",
+        "dino-smile",
+        "dino-open-mouth",
+        "dino-lower-jaw",
+        "dino-tongue",
+        "dino-eye-left",
+        "dino-pupil",
+        "dino-eye-highlight",
+        "dino-eye-right",
+        "dino-party-hat",
+        "dino-hat-pompom",
+        "dino-body",
+        "dino-belly",
+        "dino-leg",
+        "dino-foot",
+        "dino-claw",
+        "dino-hand",
+        "dino-back-spike",
+        "dino-tail-shape",
+        "dino-tail-spike"
+      ],
+      "casterCount": 988,
+      "fireCasters": [],
+      "meshCount": 2158,
+      "missingInstanceCasters": 0,
+      "rockBounds": [
+        {
+          "radius": 1.65,
+          "extent": 1.6276157797142579,
+          "stones": 3
+        },
+        {
+          "radius": 1.9,
+          "extent": 1.874224271071679,
+          "stones": 3
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.0715109792948794,
+          "stones": 3
+        },
+        {
+          "radius": 1.5,
+          "extent": 1.479650704498329,
+          "stones": 3
+        },
+        {
+          "radius": 1.8,
+          "extent": 1.775580887002929,
+          "stones": 3
+        },
+        {
+          "radius": 1.65,
+          "extent": 1.6276157924756782,
+          "stones": 3
+        },
+        {
+          "radius": 2.1,
+          "extent": 2.0715110482180688,
+          "stones": 3
+        },
+        {
+          "radius": 1.2,
+          "extent": 1.1837207434099963,
+          "stones": 3
+        }
+      ],
+      "intrudingLogs": 0,
+      "preserved": {
+        "palms": 25,
+        "outcrops": 4,
+        "coral": true
+      },
+      "fireEmission": 3,
+      "pauseFreezesWater": true,
+      "postProcess": false,
+      "waterDefines": [
+        "#define IMAGEPROCESSING",
+        "#define VIGNETTEBLENDMODEMULTIPLY",
+        "#define TONEMAPPING 2",
+        "#define CONTRAST",
+        "#define COLORCURVES",
+        "#define SAMPLER3DGREENDEPTH",
+        "#define SAMPLER3DBGRMAP",
+        "#define EXPOSURE"
+      ],
+      "aim": {
+        "x": 1.0672151794066664e-05,
+        "z": 5.999347612364133
+      }
+    },
+    "performance": [
+      {
+        "label": "middle",
+        "engineFps": 59.904153354654895,
+        "measuredFps": 59.95503372470647,
+        "p95FrameMs": 17.5,
+        "drawCalls": 198,
+        "activeMeshes": 332
+      },
+      {
+        "label": "fire",
+        "engineFps": 60.03602161294536,
+        "measuredFps": 60.006000600051614,
+        "p95FrameMs": 18.100000000093132,
+        "drawCalls": 220.08333333333334,
+        "activeMeshes": 360.0833333333333
+      },
+      {
+        "label": "barrier",
+        "engineFps": 60.072086503815804,
+        "measuredFps": 59.99100134980312,
+        "p95FrameMs": 17.899999999906868,
+        "drawCalls": 198,
+        "activeMeshes": 277
+      }
+    ],
+    "resized": {
+      "size": [
+        2000,
+        1400
+      ],
+      "aim": {
+        "x": 1.0841069186362517e-05,
+        "z": 6.0008297522973635
+      }
+    },
+    "portrait": {
+      "size": [
+        780,
+        1688
+      ],
+      "aim": {
+        "x": 7.168826234638104e-06,
+        "z": 4.999090310998781
+      }
+    },
+    "messages": []
+  }
+}

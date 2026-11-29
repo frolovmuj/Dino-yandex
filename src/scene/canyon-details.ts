@@ -1,11 +1,11 @@
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { Color3 } from '@babylonjs/core/Maths/math.color';
-import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import type { Scene } from '@babylonjs/core/scene';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 
 type Point = [number, number, number];
 type BankPoint = (z: number) => { x: number; y: number };
@@ -64,9 +64,10 @@ export function createOutcrop(
   bankPoint: BankPoint,
   plateauPoint: BankPoint,
   plateauColor: (x: number, z: number) => Color3,
+  outcropColors: readonly string[],
 ) {
   const roofProfile = [0, 0.12, 0.3, 0.52, 0.74, 1];
-  const faceProfile = [0, 0.28, 0.58, 0.82, 1];
+  const faceProfile = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.87, 1];
   const { start, end, height, peak, notch, ledge } = profile;
   const sections = [0, 0.13, 0.23, 0.3, 0.37, 0.5, 0.6, 0.69, 0.76, 0.81, 0.9, 1, peak, notch, ledge]
     .sort((a, b) => a - b).filter((t, i, sorted) => i === 0 || t - sorted[i - 1] > 0.015);
@@ -93,7 +94,7 @@ export function createOutcrop(
     return { roof, face };
   });
 
-  const strata = ['#b9694e', '#d9a07a', '#8f4f3c', '#c68361', '#a85b44'].map(c => Color3.FromHexString(c));
+  const strata = outcropColors.map(c => Color3.FromHexString(c));
   const outcrop = facetedSurface('bank outcrop', scene);
   for (let i = 1; i < rows.length; i++) {
     const previous = rows[i - 1], current = rows[i];
@@ -105,7 +106,7 @@ export function createOutcrop(
     }
     for (let j = 1; j < faceProfile.length; j++) {
       const a = previous.face[j - 1], b = previous.face[j], c = current.face[j - 1], d = current.face[j];
-      const layer = Math.floor(j + i * 0.36) % strata.length;
+      const layer = (j - 1) % strata.length;
       outcrop.triangle(a, c, b, strata[layer], 0.93 + rng(i * 19 + j) * 0.14);
       outcrop.triangle(b, c, d, strata[layer], 0.93 + rng(i * 23 + j) * 0.14);
     }
