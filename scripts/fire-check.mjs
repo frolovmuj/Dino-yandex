@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 
 await mkdir('artifacts', { recursive: true });
+const base = process.env.BASE_URL || 'http://127.0.0.1:5173';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
-  await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
+  await page.goto(base, { waitUntil: 'networkidle' });
   await page.locator('#loading').waitFor({ state: 'hidden', timeout: 30000 });
   await page.screenshot({ path: 'artifacts/fire-model-ready.png' });
   await page.locator('#start').click();
@@ -47,7 +48,7 @@ try {
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const mobile = await mobileContext.newPage();
   mobile.on('pageerror', e => errors.push(e.message));
-  await mobile.goto('http://localhost:5173', { waitUntil: 'networkidle' });
+  await mobile.goto(base, { waitUntil: 'networkidle' });
   await mobile.locator('#loading').waitFor({ state: 'hidden', timeout: 30000 });
   await mobile.locator('#start').tap();
   const cdp = await mobileContext.newCDPSession(mobile), button = await mobile.locator('#thrust').boundingBox();

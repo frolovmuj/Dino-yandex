@@ -1,0 +1,118 @@
+import { Scene } from '@babylonjs/core/scene.js';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
+import { Camera } from '@babylonjs/core/Cameras/camera.js';
+import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight.js';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js';
+import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js';
+import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent.js';
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration.js';
+import { ColorCurves } from '@babylonjs/core/Materials/colorCurves.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector.js';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { Plane } from '@babylonjs/core/Maths/math.plane.js';
+import '@babylonjs/core/Culling/ray.js';
+import '@babylonjs/core/Rendering/outlineRenderer.js';
+import type { Engine } from '@babylonjs/core/Engines/engine.js';
+import type { GameState } from '../game/simulation.ts';
+import type { LevelDefinition } from '../levels/types.ts';
+import type { QualitySettings } from './look.ts';
+import type { BiomeLook } from './biomes/types.ts';
+import { getBiome } from './biomes/registry.ts';
+import { createWorld } from './world.ts';
+import { createDinosaur } from './dinosaur.ts';
+
+export type LevelSceneHandle = Readonly<{
+  scene: Scene;
+  render(state: GameState, thrust: boolean, dt: number): void;
+  aimAt(clientX: number, clientY: number): { x: number; z: number } | null;
+  resetRun(): void;
+  ready(): Promise<void>;
+  dispose(): void;
+}>;
+
+export function createLevelScene(engine: Engine, level: LevelDefinition, quality: QualitySettings): LevelSceneHandle {
+  const look: BiomeLook = getBiome(level.biomeId).look;
+  const { course } = level;
+  const scene = new Scene(engine);
+  try {
+  scene.clearColor = Color4.FromHexString(look.fogColor + 'ff');
+  scene.fogMode = Scene.FOGMODE_LINEAR; scene.fogStart = look.fogStart; scene.fogEnd = look.fogEnd;
+  scene.fogColor = Color3.FromHexString(look.fogColor); scene.ambientColor = new Color3(0.2, 0.2, 0.17);
+  const camera = new FreeCamera('follow camera', new Vector3(0, 18, course.definition.startZ - 14), scene);
+  camera.minZ = 0.1; camera.maxZ = 150; camera.fov = 0.78;
+  const light = new HemisphericLight('soft sky', new Vector3(-0.3, 1, -0.4), scene);
+  light.intensity = look.skyIntensity; light.diffuse = Color3.FromHexString(look.skyColor); light.groundColor = Color3.FromHexString(look.groundColor);
+  const sun = new DirectionalLight('afternoon sun', new Vector3(0.6, -1, 0.5), scene);
+  sun.intensity = look.sunIntensity; sun.diffuse = Color3.FromHexString(look.sunColor); sun.specular = Color3.Black();
+  const sunDir = sun.direction.clone().normalize(); sun.autoUpdateExtends = false;
+  sun.orthoLeft = -30; sun.orthoRight = 30; sun.orthoBottom = -30; sun.orthoTop = 30;
+  sun.shadowMinZ = 1; sun.shadowMaxZ = 130;
+  const shadows = new ShadowGenerator(quality.shadowMapSize, sun);
+  if (engine.webGLVersion > 1) shadows.usePercentageCloserFiltering = true; else shadows.usePoissonSampling = true;
+  shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+  shadows.bias = look.shadowBias; shadows.normalBias = look.shadowNormalBias; shadows.setDarkness(look.shadowDarkness);
+  const world = createWorld(scene, level, quality), character = createDinosaur(scene);
+  for (const [name, emission] of Object.entries(look.fireEmission)) {
+    const material = scene.getMaterialByName(name);
+    if (material instanceof StandardMaterial) material.emissiveColor.scaleInPlace(emission);
+  }
+  for (const mesh of world.casters) {
+    shadows.addShadowCaster(mesh);
+    if (mesh instanceof Mesh) for (const instance of mesh.instances) shadows.addShadowCaster(instance);
+  }
+  for (const mesh of character.root.getChildMeshes()) {
+    if (/^dino-/.test(mesh.name) && mesh.name !== 'dino-shadow' && !mesh.material?.needAlphaBlending()) shadows.addShadowCaster(mesh);
+    if (mesh.name === 'deck plank' || mesh.name === 'life ring') mesh.receiveShadows = true;
+  }
+  const pipeline = new DefaultRenderingPipeline('look', true, scene, [camera]);
+  pipeline.samples = Math.min(quality.samples, engine.getCaps().maxMSAASamples); pipeline.fxaaEnabled = pipeline.samples < 2;
+  pipeline.imageProcessingEnabled = true; pipeline.imageProcessing.toneMappingEnabled = true;
+  pipeline.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
+  pipeline.imageProcessing.exposure = look.exposure; pipeline.imageProcessing.contrast = look.contrast;
+  pipeline.imageProcessing.colorCurvesEnabled = true; pipeline.imageProcessing.colorCurves = new ColorCurves();
+  pipeline.imageProcessing.colorCurves.globalSaturation = look.saturation;
+  pipeline.bloomEnabled = quality.bloom && !!(engine.getCaps().textureHalfFloatRender || engine.getCaps().textureFloatRender);
+  pipeline.bloomThreshold = look.bloomThreshold; pipeline.bloomWeight = look.bloomWeight;
+  pipeline.bloomKernel = look.bloomKernel; pipeline.bloomScale = look.bloomScale;
+  let time = 0, lastX = 0, lastZ = course.definition.startZ, firstFrame = true, disposed = false;
+  const waterPlane = new Plane(0, 1, 0, 0);
+  const setStartCamera = () => {
+    camera.position.set(0, 18, course.definition.startZ - 14);
+    camera.setTarget(new Vector3(0, 0, course.definition.startZ + 6));
+    sun.position.set(-sunDir.x * 55, -sunDir.y * 55, course.definition.startZ + 10 - sunDir.z * 55);
+  };
+  setStartCamera();
+  return {
+    scene,
+    render(state, thrust, dt) {
+      if (disposed) return;
+      const animationDt = state.phase === 'paused' ? 0 : dt; time += animationDt;
+      if (firstFrame || Math.hypot(state.x - lastX, state.z - lastZ) > 12) { lastX = state.x; lastZ = state.z; firstFrame = false; }
+      const easing = 1 - Math.exp(-dt * 5); lastX += (state.x - lastX) * easing; lastZ += (state.z - lastZ) * easing;
+      const portrait = engine.getRenderWidth() / engine.getRenderHeight() < 0.8;
+      camera.fovMode = portrait ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
+      camera.fov = portrait ? 0.6 : 0.78; camera.position.set(lastX + (portrait ? 0 : 3.1), 18, lastZ - 14);
+      camera.setTarget(new Vector3(lastX, 0, lastZ + (portrait ? 5 : 6)));
+      sun.position.set(lastX - sunDir.x * 55, -sunDir.y * 55, lastZ + 10 - sunDir.z * 55);
+      character.update(state, thrust, animationDt, time); world.update(time, state.elapsed, state.checkpoint); scene.render();
+    },
+    aimAt(clientX, clientY) {
+      const rect = engine.getRenderingCanvas()!.getBoundingClientRect();
+      const ray = scene.createPickingRay(clientX - rect.left, clientY - rect.top, Matrix.Identity(), camera);
+      const distance = ray.intersectsPlane(waterPlane); if (distance === null) return null;
+      const point = ray.origin.add(ray.direction.scale(distance));
+      return { x: point.x - character.root.position.x, z: point.z - character.root.position.z };
+    },
+    resetRun() { time = 0; lastX = 0; lastZ = course.definition.startZ; firstFrame = true; setStartCamera(); },
+    ready() { return scene.whenReadyAsync(); },
+    dispose() { if (disposed) return; disposed = true; scene.dispose(); },
+  };
+  } catch (error) {
+    scene.dispose();
+    throw error;
+  }
+}

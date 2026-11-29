@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 await mkdir('artifacts', { recursive: true });
+const base = process.env.BASE_URL || 'http://127.0.0.1:5173';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const errors = [];
 try {
@@ -10,7 +11,7 @@ try {
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
-  await page.goto('http://localhost:5173', { waitUntil: 'networkidle' });
+  await page.goto(base, { waitUntil: 'networkidle' });
   await page.locator('#loading').waitFor({ state: 'hidden', timeout: 30000 });
   await page.screenshot({ path: 'artifacts/desktop-start.png' });
   await page.locator('#start').click();
@@ -41,21 +42,23 @@ try {
   assert.notEqual(await page.locator('#fire-panel').getAttribute('data-mode'), 'burning', 'respawn clears held fire');
   await page.keyboard.up('Space');
   await page.keyboard.press('Escape');
-  await page.locator('#restart-paused').click();
+  await page.locator('#back-to-menu').click();
+  await page.locator('#start').click();
   await page.waitForFunction(() => document.querySelector('#timer').textContent.startsWith('00:00'), undefined, { timeout: 2000 });
   await context.close();
 
   const retina = await browser.newContext({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 2 });
   const retinaPage = await retina.newPage();
-  await retinaPage.goto('http://localhost:5173', { waitUntil: 'networkidle' });
+  await retinaPage.goto(base, { waitUntil: 'networkidle' });
   await retinaPage.locator('#loading').waitFor({ state: 'hidden', timeout: 30000 });
   const centerAim = await retinaPage.evaluate(async () => {
     const { createView } = await import('/src/scene/view.ts');
     const { createGame } = await import('/src/game/simulation.ts');
+    const { DESERT_LEVEL } = await import('/src/levels/index.ts');
     const canvas = document.createElement('canvas');
     canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh';
     document.body.append(canvas);
-    const view = createView(canvas), state = createGame();
+    const view = createView(canvas, DESERT_LEVEL), state = createGame(DESERT_LEVEL.course);
     view.render(state, false, 1 / 60); await view.ready(); view.render(state, false, 1 / 60);
     const result = view.aimAt(innerWidth / 2, innerHeight / 2);
     view.dispose(); canvas.remove(); return result;
@@ -66,7 +69,7 @@ try {
   const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   const mobile = await touch.newPage();
   mobile.on('pageerror', e => errors.push(e.message));
-  await mobile.goto('http://localhost:5173', { waitUntil: 'networkidle' });
+  await mobile.goto(base, { waitUntil: 'networkidle' });
   await mobile.locator('#loading').waitFor({ state: 'hidden', timeout: 30000 });
   await mobile.screenshot({ path: 'artifacts/mobile-start.png' });
   await mobile.locator('#start').tap();

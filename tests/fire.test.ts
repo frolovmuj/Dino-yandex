@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFire, stepFire, FIRE_SECONDS, COOLING_SECONDS, PENALTY_SECONDS } from '../src/game/fire.ts';
 import { createGame, startGame, pauseGame, resumeGame, stepGame, returnToCheckpoint } from '../src/game/simulation.ts';
+import { DESERT_LEVEL } from '../src/levels/index.ts';
+const course = DESERT_LEVEL.course;
 const dt = 1 / 120;
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.002, `${a} ≈ ${b}`);
 function run(f: ReturnType<typeof createFire>, seconds: number, held: boolean) {
@@ -53,11 +55,11 @@ test('a deliberate release and repress between simulation frames rearms cooled f
   assert.equal(f.burning, true);
 });
 test('pause freezes heat and penalty; returning to checkpoint cannot bypass cooldown', () => {
-  const s = createGame(); startGame(s);
+  const s = createGame(course); startGame(s, course);
   const held = { aimX: 1, aimZ: 0, thrust: true };
-  for (let i = 0; i < 720; i++) stepGame(s, held, dt);
+  for (let i = 0; i < 720; i++) stepGame(s, held, dt, course);
   assert.equal(s.fire.phase, 'penalty'); const before = structuredClone(s.fire);
-  pauseGame(s); for (let i = 0; i < 120; i++) stepGame(s, held, dt);
-  assert.deepEqual(s.fire, before); resumeGame(s); returnToCheckpoint(s); assert.deepEqual(s.fire, before);
-  startGame(s); assert.equal(s.fire.heat, 0); assert.equal(s.fire.phase, 'ready');
+  pauseGame(s); for (let i = 0; i < 120; i++) stepGame(s, held, dt, course);
+  assert.deepEqual(s.fire, before); resumeGame(s); returnToCheckpoint(s, course); assert.deepEqual(s.fire, before);
+  startGame(s, course); assert.equal(s.fire.heat, 0); assert.equal(s.fire.phase, 'ready');
 });

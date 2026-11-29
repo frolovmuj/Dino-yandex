@@ -1,12 +1,11 @@
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { Color3 } from '@babylonjs/core/Maths/math.color';
-import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
-import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import type { Scene } from '@babylonjs/core/scene';
-import { LOOK } from './look';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+import { Color3 } from '@babylonjs/core/Maths/math.color.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
+import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
+import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+import type { Scene } from '@babylonjs/core/scene.js';
 
 type Point = [number, number, number];
 type BankPoint = (z: number) => { x: number; y: number };
@@ -65,6 +64,7 @@ export function createOutcrop(
   bankPoint: BankPoint,
   plateauPoint: BankPoint,
   plateauColor: (x: number, z: number) => Color3,
+  outcropColors: readonly string[],
 ) {
   const roofProfile = [0, 0.12, 0.3, 0.52, 0.74, 1];
   const faceProfile = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.87, 1];
@@ -94,7 +94,7 @@ export function createOutcrop(
     return { roof, face };
   });
 
-  const strata = LOOK.outcropColors.map(c => Color3.FromHexString(c));
+  const strata = outcropColors.map(c => Color3.FromHexString(c));
   const outcrop = facetedSurface('bank outcrop', scene);
   for (let i = 1; i < rows.length; i++) {
     const previous = rows[i - 1], current = rows[i];

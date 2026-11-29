@@ -5,6 +5,7 @@ import { Scene } from '@babylonjs/core/scene.js';
 import { createDinoModel } from '../src/scene/dino-model.ts';
 import { createDinosaur } from '../src/scene/dinosaur.ts';
 import { createGame } from '../src/game/simulation.ts';
+import { DESERT_LEVEL } from '../src/levels/index.ts';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector.js';
 
 test('ported user model preserves uneven eyes, purple party hat and segmented tail without adding a camera', () => {
@@ -34,7 +35,7 @@ test('mouth attachment follows the head and jaw opens only for breathing or ash'
 test('an abrupt turn while firing keeps mouth direction opposite the acceleration', () => {
   const engine = new NullEngine(); const scene = new Scene(engine);
   try {
-    const actor = createDinosaur(scene), state = createGame(); state.fire.intensity = 1;
+    const actor = createDinosaur(scene), state = createGame(DESERT_LEVEL.course); state.fire.intensity = 1;
     actor.update(state, true, 1 / 60, 0);
     state.aimZ = -1; actor.update(state, true, 1 / 60, 1 / 60);
     const mouth = scene.getTransformNodeByName('dino-mouth-emitter')!;
