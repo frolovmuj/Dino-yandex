@@ -5,6 +5,11 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { ImageProcessingConfigurationDefines } from '@babylonjs/core/Materials/imageProcessingConfiguration.defines';
+import '@babylonjs/core/Shaders/ShadersInclude/helperFunctions';
+import '@babylonjs/core/Shaders/ShadersInclude/imageProcessingDeclaration';
+import '@babylonjs/core/Shaders/ShadersInclude/imageProcessingFunctions';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Meshes/instancedMesh';
@@ -40,7 +45,7 @@ export function createWorld(scene: Scene) {
     for (let i = 0; i < p.length; i += 3) {
       const d = 1 + hash3(p[i], p[i + 1], p[i + 2]) * amount; p[i] *= d; p[i + 1] *= d; p[i + 2] *= d;
     }
-    m.updateVerticesData(VertexBuffer.PositionKind, p);
+    m.updateVerticesData(VertexBuffer.PositionKind, p, true);
     const n: number[] = []; VertexData.ComputeNormals(p, m.getIndices()!, n); m.updateVerticesData(VertexBuffer.NormalKind, n);
     return m;
   }
@@ -186,9 +191,12 @@ export function createWorld(scene: Scene) {
     void main(){ vWorld=(world*vec4(position,1.)).xyz; vEdge=edge; gl_Position=worldViewProjection*vec4(position,1.); }`,
     fragmentSource: `precision highp float;
     varying vec3 vWorld; varying float vEdge;
-    uniform float time, fogStart, fogEnd, waterDepth, variation, flowSpeed, streakStrength, foamStrength, postProcess;
+    uniform float time, fogStart, fogEnd, waterDepth, variation, flowSpeed, streakStrength, foamStrength;
     uniform vec3 cameraPosition, fogColor, shallowColor, midColor, deepColor, foamColor;
     uniform vec3 rocks[${foamSources.length}];
+    #include<helperFunctions>
+    #include<imageProcessingDeclaration>
+    #include<imageProcessingFunctions>
     float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
     float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y); }
     void main(){
@@ -214,11 +222,18 @@ export function createWorld(scene: Scene) {
       col=mix(col,foamColor,clamp(max(foam,rf),0.,1.)*foamStrength);
       float fog=clamp((length(vWorld-cameraPosition)-fogStart)/(fogEnd-fogStart),0.,1.);
       col=mix(col,fogColor,fog);
-      // StandardMaterial also linearizes its output before the shared HDR pass.
-      if(postProcess>.5) col=pow(max(col,vec3(0.)),vec3(2.2));
-      gl_FragColor=vec4(col,1.);
+      // Match StandardMaterial in both HDR post-processing and the LDR fallback.
+      vec4 color=vec4(col,1.);
+      #ifdef IMAGEPROCESSINGPOSTPROCESS
+      color.rgb=toLinearSpace(color.rgb);
+      #else
+      #ifdef IMAGEPROCESSING
+      color.rgb=toLinearSpace(color.rgb); color=applyImageProcessing(color);
+      #endif
+      #endif
+      gl_FragColor=color;
     }`,
-  }, { attributes: ['position', 'edge'], uniforms: ['worldViewProjection', 'world', 'time', 'cameraPosition', 'fogColor', 'fogStart', 'fogEnd', 'rocks', 'shallowColor', 'midColor', 'deepColor', 'foamColor', 'waterDepth', 'variation', 'flowSpeed', 'streakStrength', 'foamStrength', 'postProcess'] });
+  }, { attributes: ['position', 'edge'], uniforms: ['worldViewProjection', 'world', 'time', 'cameraPosition', 'fogColor', 'fogStart', 'fogEnd', 'rocks', 'shallowColor', 'midColor', 'deepColor', 'foamColor', 'waterDepth', 'variation', 'flowSpeed', 'streakStrength', 'foamStrength'] });
   waterMat.backFaceCulling = false;
   waterMat.setArray3('rocks', foamSources.flatMap(r => [r.x, r.z, r.radius]));
   waterMat.setColor3('shallowColor', Color3.FromHexString(LOOK.waterShallow));
@@ -228,6 +243,24 @@ export function createWorld(scene: Scene) {
   waterMat.setFloat('waterDepth', LOOK.waterDepth); waterMat.setFloat('variation', LOOK.waterVariation);
   waterMat.setFloat('flowSpeed', LOOK.waterFlow); waterMat.setFloat('streakStrength', LOOK.waterStreaks);
   waterMat.setFloat('foamStrength', LOOK.foamStrength);
+  const imageProcessing = scene.imageProcessingConfiguration;
+  const imageDefines = new ImageProcessingConfigurationDefines();
+  const waterUniforms = [...waterMat.options.uniforms];
+  const syncImageProcessing = () => {
+    imageProcessing.prepareDefines(imageDefines);
+    waterMat.options.defines = imageDefines.toString().trim().split('\n');
+    const uniforms = [...waterUniforms], samplers: string[] = [];
+    ImageProcessingConfiguration.PrepareUniforms(uniforms, imageDefines);
+    ImageProcessingConfiguration.PrepareSamplers(samplers, imageDefines);
+    waterMat.options.uniforms = uniforms; waterMat.options.samplers = samplers;
+  };
+  syncImageProcessing();
+  const imageObserver = imageProcessing.onUpdateParameters.add(syncImageProcessing);
+  scene.onDisposeObservable.addOnce(() => imageProcessing.onUpdateParameters.remove(imageObserver));
+  waterMat.onBindObservable.add(() => {
+    const effect = waterMat.getEffect();
+    if (effect) imageProcessing.bind(effect);
+  });
   water.material = waterMat;
 
   // ---------- rocks: faceted, three tints, mossy caps ----------
@@ -244,7 +277,7 @@ export function createWorld(scene: Scene) {
     let radius = 0;
     for (let i = 0; i < p.length; i += 3) radius = Math.max(radius, Math.hypot(p[i], p[i + 2]));
     for (let i = 0; i < p.length; i += 3) { p[i] *= 0.5 / radius; p[i + 2] *= 0.5 / radius; }
-    m.updateVerticesData(VertexBuffer.PositionKind, p); m.setVerticesData(VertexBuffer.ColorKind, col, false, 4);
+    m.updateVerticesData(VertexBuffer.PositionKind, p, true); m.setVerticesData(VertexBuffer.ColorKind, col, false, 4);
     const n: number[] = []; VertexData.ComputeNormals(p, m.getIndices()!, n); m.updateVerticesData(VertexBuffer.NormalKind, n);
     m.material = mat(color); casters.push(m); return m;
   };
@@ -411,7 +444,8 @@ export function createWorld(scene: Scene) {
   }
   for (let i = 0; i < COURSE_LENGTH / LOOK.driftwoodSpacing; i++) {
     const z = 10 + rng(i + 1500) * (COURSE_LENGTH - 20), side = i % 2 ? 1 : -1, p = beachPoint(side, z, 0.5);
-    logPlace(p.x, p.y + 0.1, z, [0.18, 1.2 + rng(i + 1510) * 1.2, 0.18], rng(i + 1520) * 3, 0, Math.PI / 2);
+    const tangent = Math.atan2(beachPoint(side, z + 0.5, 0.5).x - beachPoint(side, z - 0.5, 0.5).x, 1);
+    logPlace(p.x, p.y + 0.1, z, [0.18, 1.2 + rng(i + 1510) * 1.2, 0.18], tangent, 0, Math.PI / 2);
   }
 
   // far mesas and boulders break the horizon
@@ -500,7 +534,6 @@ export function createWorld(scene: Scene) {
     casters, // hand these to the ShadowGenerator in view.ts
     update(time: number, elapsed: number, activeCheckpoint: boolean) {
       waterMat.setFloat('time', time);
-      waterMat.setFloat('postProcess', scene.imageProcessingConfiguration.applyByPostProcess ? 1 : 0);
       waterMat.setFloat('fogStart', scene.fogStart); waterMat.setFloat('fogEnd', scene.fogEnd);
       waterMat.setColor3('fogColor', scene.fogColor);
       const cam = scene.activeCamera; if (cam) waterMat.setVector3('cameraPosition', cam.globalPosition);

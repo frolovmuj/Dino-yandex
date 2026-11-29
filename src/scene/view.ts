@@ -9,6 +9,9 @@ import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
 import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent';
 import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
@@ -52,7 +55,16 @@ export function createView(canvas: HTMLCanvasElement) {
   shadows.setDarkness(LOOK.shadowDarkness);
 
   const world = createWorld(scene), character = createDinosaur(scene);
-  for (const mesh of world.casters) shadows.addShadowCaster(mesh);
+  // Give only the fire HDR headroom: cream wood and river foam stay below bloom.
+  for (const [name, emission] of Object.entries(LOOK.fireEmission)) {
+    const material = scene.getMaterialByName(name);
+    if (material instanceof StandardMaterial) material.emissiveColor.scaleInPlace(emission);
+  }
+  for (const mesh of world.casters) {
+    shadows.addShadowCaster(mesh);
+    // Explicit render lists need the instances too, including offscreen sources.
+    if (mesh instanceof Mesh) for (const instance of mesh.instances) shadows.addShadowCaster(instance);
+  }
   for (const mesh of character.root.getChildMeshes()) {
     if (/^dino-/.test(mesh.name) && mesh.name !== 'dino-shadow' && !mesh.material?.needAlphaBlending()) shadows.addShadowCaster(mesh);
     // The raised planks/nails cause self-shadow acne on the underlying deck.
@@ -69,6 +81,9 @@ export function createView(canvas: HTMLCanvasElement) {
   pipeline.imageProcessing.toneMappingEnabled = true;
   pipeline.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
   pipeline.imageProcessing.exposure = LOOK.exposure; pipeline.imageProcessing.contrast = LOOK.contrast;
+  pipeline.imageProcessing.colorCurvesEnabled = true;
+  pipeline.imageProcessing.colorCurves = new ColorCurves();
+  pipeline.imageProcessing.colorCurves.globalSaturation = LOOK.saturation;
   pipeline.bloomEnabled = quality.bloom && !!(engine.getCaps().textureHalfFloatRender || engine.getCaps().textureFloatRender);
   pipeline.bloomThreshold = LOOK.bloomThreshold; pipeline.bloomWeight = LOOK.bloomWeight;
   pipeline.bloomKernel = LOOK.bloomKernel; pipeline.bloomScale = LOOK.bloomScale;
