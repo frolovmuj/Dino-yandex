@@ -17,52 +17,61 @@ import '@babylonjs/core/Rendering/outlineRenderer';
 import type { GameState } from '../game/simulation';
 import { createWorld } from './world';
 import { createDinosaur } from './dinosaur';
+import { LOOK, qualitySettings } from './look';
 
 export function createView(canvas: HTMLCanvasElement) {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
-  // Level 1 = one canvas pixel per CSS pixel. The old formula gave 1.33 on a 2x screen, i.e. rendered BELOW CSS resolution and stretched it: that is the "soft, grainy" look.
-  // Now we render at up to 1.5 device pixels per CSS pixel. Set RENDER_SCALE_CAP to 2 for maximum sharpness (heavier), or 1 for weak GPUs.
-  const RENDER_SCALE_CAP = 1.5;
-  engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, RENDER_SCALE_CAP));
-  const scene = new Scene(engine); scene.clearColor = Color4.FromHexString('#f0c49eff');
-  scene.fogMode = Scene.FOGMODE_LINEAR; scene.fogStart = 45; scene.fogEnd = 100;
-  scene.fogColor = Color3.FromHexString('#f0c49e'); scene.ambientColor = new Color3(0.2, 0.2, 0.17);
+  const quality = qualitySettings(window.location.search);
+  const resizeRenderer = () => {
+    engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, quality.renderScaleCap));
+    engine.resize();
+  };
+  resizeRenderer();
+  const scene = new Scene(engine); scene.clearColor = Color4.FromHexString(LOOK.fogColor + 'ff');
+  scene.fogMode = Scene.FOGMODE_LINEAR; scene.fogStart = LOOK.fogStart; scene.fogEnd = LOOK.fogEnd;
+  scene.fogColor = Color3.FromHexString(LOOK.fogColor); scene.ambientColor = new Color3(0.2, 0.2, 0.17);
   const camera = new FreeCamera('follow camera', new Vector3(0, 18, -13), scene);
   camera.minZ = 0.1; camera.maxZ = 150; camera.fov = 0.78;
 
   // Cool sky fill + warm bounce from the ground, and a stronger warm sun: this is what gives forms and shadows.
   const light = new HemisphericLight('soft sky', new Vector3(-0.3, 1, -0.4), scene);
-  light.intensity = 0.85; light.diffuse = Color3.FromHexString('#e3ecff'); light.groundColor = Color3.FromHexString('#f2cfae'); // lighter bounce: shaded cliff faces were nearly black
+  light.intensity = LOOK.skyIntensity; light.diffuse = Color3.FromHexString(LOOK.skyColor); light.groundColor = Color3.FromHexString(LOOK.groundColor);
   const sun = new DirectionalLight('afternoon sun', new Vector3(0.6, -1, 0.5), scene);
-  sun.intensity = 0.9; sun.diffuse = Color3.FromHexString('#ffd9a3'); sun.specular = Color3.Black();
+  sun.intensity = LOOK.sunIntensity; sun.diffuse = Color3.FromHexString(LOOK.sunColor); sun.specular = Color3.Black();
 
   // The shadow box is small and slides with the player, so shadows stay sharp without covering the whole course.
   const sunDir = sun.direction.clone().normalize();
   sun.autoUpdateExtends = false;
   sun.orthoLeft = -30; sun.orthoRight = 30; sun.orthoBottom = -30; sun.orthoTop = 30;
   sun.shadowMinZ = 1; sun.shadowMaxZ = 130;
-  const shadows = new ShadowGenerator(2048, sun); // drop to 1024 if the game gets slow
-  shadows.usePercentageCloserFiltering = true;
+  const shadows = new ShadowGenerator(quality.shadowMapSize, sun);
+  if (engine.webGLVersion > 1) shadows.usePercentageCloserFiltering = true;
+  else shadows.usePoissonSampling = true;
   shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
-  shadows.bias = 0.005; shadows.normalBias = 0.03; // a bit higher: removes the dotted acne on the raft planks shadows.setDarkness(0.55);
+  shadows.bias = LOOK.shadowBias; shadows.normalBias = LOOK.shadowNormalBias;
+  shadows.setDarkness(LOOK.shadowDarkness);
 
   const world = createWorld(scene), character = createDinosaur(scene);
   for (const mesh of world.casters) shadows.addShadowCaster(mesh);
   for (const mesh of character.root.getChildMeshes()) {
-    if (/^dino-/.test(mesh.name) && mesh.name !== 'dino-shadow') shadows.addShadowCaster(mesh);
-    if (/deck|life ring/.test(mesh.name)) mesh.receiveShadows = true;
+    if (/^dino-/.test(mesh.name) && mesh.name !== 'dino-shadow' && !mesh.material?.needAlphaBlending()) shadows.addShadowCaster(mesh);
+    // The raised planks/nails cause self-shadow acne on the underlying deck.
+    // Only the visible planks and float receive the dinosaur silhouette.
+    if (mesh.name === 'deck plank' || mesh.name === 'life ring') mesh.receiveShadows = true;
   }
 
   // Post-processing: real MSAA, tone mapping (soft highlights, richer colour) and a light bloom for the fire.
   // If colours look dull or dark after this, raise exposure first (1.1 .. 1.5).
   const pipeline = new DefaultRenderingPipeline('look', true, scene, [camera]);
-  pipeline.samples = 4;
-  pipeline.fxaaEnabled = engine.webGLVersion < 2;
+  pipeline.samples = Math.min(quality.samples, engine.getCaps().maxMSAASamples);
+  pipeline.fxaaEnabled = pipeline.samples < 2;
   pipeline.imageProcessingEnabled = true;
   pipeline.imageProcessing.toneMappingEnabled = true;
   pipeline.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  pipeline.imageProcessing.exposure = 1.25; pipeline.imageProcessing.contrast = 1.1;
-  pipeline.bloomEnabled = true; pipeline.bloomThreshold = 0.9; pipeline.bloomWeight = 0.3; pipeline.bloomKernel = 48; pipeline.bloomScale = 0.5;
+  pipeline.imageProcessing.exposure = LOOK.exposure; pipeline.imageProcessing.contrast = LOOK.contrast;
+  pipeline.bloomEnabled = quality.bloom && !!(engine.getCaps().textureHalfFloatRender || engine.getCaps().textureFloatRender);
+  pipeline.bloomThreshold = LOOK.bloomThreshold; pipeline.bloomWeight = LOOK.bloomWeight;
+  pipeline.bloomKernel = LOOK.bloomKernel; pipeline.bloomScale = LOOK.bloomScale;
 
   let time = 0, lastX = 0, lastZ = 4, firstFrame = true;
   const waterPlane = new Plane(0, 1, 0, 0);
@@ -91,7 +100,7 @@ export function createView(canvas: HTMLCanvasElement) {
       const point = ray.origin.add(ray.direction.scale(distance));
       return { x: point.x - character.root.position.x, z: point.z - character.root.position.z };
     },
-    resize() { engine.resize(); },
+    resize() { resizeRenderer(); },
     ready() { return scene.whenReadyAsync(); },
     dispose() { scene.dispose(); engine.dispose(); },
   };
