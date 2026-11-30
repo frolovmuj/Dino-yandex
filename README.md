@@ -49,6 +49,7 @@ npm run preview
 npm run check:levels
 node scripts/level-view-check.mjs
 npm run check:environment
+npm run check:lighting
 npm run check:physics-route
 ```
 

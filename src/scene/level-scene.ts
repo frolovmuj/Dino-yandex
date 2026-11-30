@@ -41,32 +41,37 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
   try {
   scene.clearColor = Color4.FromHexString(look.fogColor + 'ff');
   scene.fogMode = Scene.FOGMODE_LINEAR; scene.fogStart = look.fogStart; scene.fogEnd = look.fogEnd;
-  scene.fogColor = Color3.FromHexString(look.fogColor); scene.ambientColor = new Color3(0.2, 0.2, 0.17);
+  scene.fogColor = Color3.FromHexString(look.fogColor); scene.ambientColor = Color3.Black();
   const camera = new FreeCamera('follow camera', new Vector3(0, 18, course.definition.startZ - 14), scene);
   camera.minZ = 0.1; camera.maxZ = 150; camera.fov = 0.78;
-  const light = new HemisphericLight('soft sky', new Vector3(-0.3, 1, -0.4), scene);
+  const light = new HemisphericLight('soft sky', new Vector3(0, 1, 0), scene);
   light.intensity = look.skyIntensity; light.diffuse = Color3.FromHexString(look.skyColor); light.groundColor = Color3.FromHexString(look.groundColor);
-  const sun = new DirectionalLight('afternoon sun', new Vector3(0.6, -1, 0.5), scene);
+  const sun = new DirectionalLight('afternoon sun', new Vector3(0.85, -1, 0.45), scene);
   sun.intensity = look.sunIntensity; sun.diffuse = Color3.FromHexString(look.sunColor); sun.specular = Color3.Black();
   const sunDir = sun.direction.clone().normalize(); sun.autoUpdateExtends = false;
   sun.orthoLeft = -30; sun.orthoRight = 30; sun.orthoBottom = -30; sun.orthoTop = 30;
   sun.shadowMinZ = 1; sun.shadowMaxZ = 130;
   const shadows = new ShadowGenerator(quality.shadowMapSize, sun);
   if (engine.webGLVersion > 1) shadows.usePercentageCloserFiltering = true; else shadows.usePoissonSampling = true;
-  shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+  shadows.filteringQuality = quality.shadowMapSize >= 2048 ? ShadowGenerator.QUALITY_HIGH : ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = look.shadowBias; shadows.normalBias = look.shadowNormalBias; shadows.setDarkness(look.shadowDarkness);
   const world = createWorld(scene, level, quality), character = createDinosaur(scene);
   for (const [name, emission] of Object.entries(look.fireEmission)) {
     const material = scene.getMaterialByName(name);
     if (material instanceof StandardMaterial) material.emissiveColor.scaleInPlace(emission);
   }
-  for (const mesh of world.casters) {
+  const terrain = scene.meshes.filter(mesh => mesh.metadata?.role === 'terrain');
+  for (const mesh of new Set([...world.casters, ...terrain])) {
     shadows.addShadowCaster(mesh);
     if (mesh instanceof Mesh) for (const instance of mesh.instances) shadows.addShadowCaster(instance);
   }
   for (const mesh of character.root.getChildMeshes()) {
-    if (/^dino-/.test(mesh.name) && mesh.name !== 'dino-shadow' && !mesh.material?.needAlphaBlending()) shadows.addShadowCaster(mesh);
-    if (mesh.name === 'deck plank' || mesh.name === 'life ring') mesh.receiveShadows = true;
+    const opaque = mesh.material && !mesh.material.needAlphaBlending() && !mesh.material.needAlphaTesting();
+    const physical = /^dino-/.test(mesh.name) || ['round wooden deck', 'deck plank', 'life ring', 'orange ring strap', 'nail'].includes(mesh.name);
+    if (physical && opaque && mesh.name !== 'dino-shadow') {
+      shadows.addShadowCaster(mesh, false);
+      mesh.receiveShadows = true;
+    }
   }
   const pipeline = new DefaultRenderingPipeline('look', true, scene, [camera]);
   pipeline.samples = Math.min(quality.samples, engine.getCaps().maxMSAASamples); pipeline.fxaaEnabled = pipeline.samples < 2;
