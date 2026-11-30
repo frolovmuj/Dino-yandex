@@ -143,9 +143,11 @@ try {
           segment: course.gateSegment(t) });
       }
     }
-    const waterUniforms = { time: river.material._floats.time,
-      flowSpeed: river.material._floats.flowSpeed, depth: river.material._floats.waterDepth,
-      foamStrength: river.material._floats.foamStrength };
+    const waterEffect = () => river.subMeshes[0].effect;
+    const waterValues = () => waterEffect().getPipelineContext()._valueCache;
+    const waterUniforms = { time: waterValues().time,
+      flowSpeed: waterValues().flowSpeed, depth: waterValues().waterDepth,
+      foamStrength: waterValues().foamStrength };
     const markerErrors = [];
     const checkpointMarker = scene.meshes.find(m => m.name === 'checkpoint ring');
     const finishMarkers = scene.meshes.filter(m => m.name === 'finish pole' && Math.abs(m.position.z - course.definition.finishZ) < 0.001);
@@ -157,10 +159,10 @@ try {
     if (buoys.length < 4 || buoys.some(m => Math.abs(Math.abs(m.position.x - course.center(m.position.z)) - (course.halfWidth(m.position.z) - 0.55)) > 0.001)) markerErrors.push('channel buoys');
     const resourceCounts = { meshes: scene.meshes.length, materials: scene.materials.length, textures: scene.textures.length };
     state.phase = 'paused'; render(0);
-    const pausedTime = river.material._floats.time;
+    const pausedTime = waterValues().time;
     const pausedGateRotation = gateRoot?.rotation.y ?? null;
     render(0.25);
-    const pausedTimeAfter = river.material._floats.time;
+    const pausedTimeAfter = waterValues().time;
     const pausedGateRotationAfter = gateRoot?.rotation.y ?? null;
     return {
       renderSize: [engine.getRenderWidth(), engine.getRenderHeight()],
@@ -181,7 +183,7 @@ try {
       terrainMeshCount: scene.meshes.filter(m => m.metadata?.role === 'terrain').length,
       markerPositions: scene.meshes.filter(m => m.metadata?.role === 'marker').map(m => ({ name: m.name, x: m.position.x, z: m.position.z })),
       postProcess: scene.imageProcessingConfiguration.applyByPostProcess,
-      waterDefines: river.material.options.defines,
+      waterDefines: waterEffect().defines,
       aim: view.aimAt(innerWidth / 2, innerHeight / 2),
     };
   });
