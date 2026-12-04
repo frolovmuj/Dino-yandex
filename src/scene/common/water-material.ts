@@ -29,9 +29,6 @@ export class RiverMaterialPlugin extends MaterialPluginBase {
     return {
       externalUniforms: ['time', 'waterDepth', 'variation', 'flowSpeed', 'streakStrength', 'foamStrength',
         'shallowColor', 'midColor', 'deepColor', 'foamColor', 'rocks'],
-      fragment: `uniform float time, waterDepth, variation, flowSpeed, streakStrength, foamStrength;
-        uniform vec3 shallowColor, midColor, deepColor, foamColor;
-        uniform vec3 rocks[RIVER_ROCK_COUNT];`,
     };
   }
 
@@ -51,7 +48,12 @@ export class RiverMaterialPlugin extends MaterialPluginBase {
       CUSTOM_VERTEX_MAIN_END: 'vRiverEdge=edge;',
     };
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: `varying float vRiverEdge;
+      // Declared here, not via getUniforms().fragment: Babylon injects that only in the non-UBO
+      // shader path, so on WebGL2 the uniforms were missing and the river shader failed to compile.
+      CUSTOM_FRAGMENT_DEFINITIONS: `uniform float time, waterDepth, variation, flowSpeed, streakStrength, foamStrength;
+        uniform vec3 shallowColor, midColor, deepColor, foamColor;
+        uniform vec3 rocks[RIVER_ROCK_COUNT];
+        varying float vRiverEdge;
         float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
         float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y); }`,
       CUSTOM_FRAGMENT_UPDATE_DIFFUSE: `
