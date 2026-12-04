@@ -9,6 +9,7 @@ import type { CourseRuntime } from '../../levels/types.ts';
 import type { QualitySettings } from '../look.ts';
 import type { BiomeDefinition, BiomeHandle } from './types.ts';
 import { WINTER_LOOK as look } from './winter-look.ts';
+import { buildWinterDetails } from './winter-details.ts';
 
 const tagged = (mesh: AbstractMesh, role: 'terrain' | 'decoration') => {
   mesh.metadata = { ...(mesh.metadata ?? {}), biomeId: 'winter', role };
@@ -146,7 +147,10 @@ export function buildWinter(scene: Scene, course: CourseRuntime, quality: Qualit
       [1.1 + rand(i + 3002) * 0.9, 0.65 + rand(i + 3003) * 0.6, 0.8 + rand(i + 3004) * 0.8], rand(i + 3005) * Math.PI);
   }
 
-  return { casters, update() {} };
+  const details = buildWinterDetails(scene, course, quality);
+  casters.push(...details.casters);
+
+  return { casters, update(time, courseZ) { details.update(time, courseZ); } };
 }
 
 export const WINTER_BIOME: BiomeDefinition = { id: 'winter', look, build: buildWinter };

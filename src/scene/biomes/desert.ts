@@ -173,12 +173,16 @@ export function buildDesert(scene: Scene, course: CourseRuntime, quality: Qualit
   }));
   for (let i = 0; i < course.definition.length * look.reedDensity * quality.detailDensity; i++) {
     const z = -10 + rng(i) * (course.definition.length + 30), side = i % 2 ? 1 : -1, h = 0.7 + rng(i + 3) * 1.3;
-    reedPlace[i % 2](course.center(z) + side * (course.halfWidth(z) - 0.1 - rng(i + 7) * 0.7), h / 2 - 0.05, z, [1, h, 1], 0, (rng(i + 5) - 0.5) * 0.5);
+    const x = course.center(z) + side * (course.halfWidth(z) - 0.1 - rng(i + 7) * 0.7);
+    if (side * (x - course.waterEdge(side, z)) > 0) continue;
+    reedPlace[i % 2](x, h / 2 - 0.05, z, [1, h, 1], 0, (rng(i + 5) - 0.5) * 0.5);
   }
   const padPlace = scatter(() => { const m = MeshBuilder.CreateDisc('lily pad', { radius: 0.38, tessellation: 10 }, scene); m.material = mat('#7fb24a', true); return m; });
   for (let i = 0; i < course.definition.length * look.lilyDensity * quality.detailDensity; i++) {
     const z = -10 + rng(i + 900) * (course.definition.length + 30), side = i % 2 ? 1 : -1;
-    padPlace(course.center(z) + side * (course.halfWidth(z) - 0.8 - rng(i + 910) * 2.2), 0.03, z, [0.7 + rng(i + 920) * 0.7, 0.7 + rng(i + 930) * 0.7, 1], 0, 0, Math.PI / 2);
+    const x = course.center(z) + side * (course.halfWidth(z) - 0.8 - rng(i + 910) * 2.2);
+    if (side * (x - course.waterEdge(side, z)) > -0.4) continue;
+    padPlace(x, 0.03, z, [0.7 + rng(i + 920) * 0.7, 0.7 + rng(i + 930) * 0.7, 1], 0, 0, Math.PI / 2);
   }
   const palmMaterial = new StandardMaterial('palm bark and leaves', scene);
   palmMaterial.specularColor = Color3.Black();

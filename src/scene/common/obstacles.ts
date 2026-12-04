@@ -7,6 +7,7 @@ import { createCoralBarrier } from '../canyon-details.ts';
 import type { CourseRuntime, BiomeId } from '../../levels/types.ts';
 import { DESERT_LOOK } from '../biomes/desert-look.ts';
 import { createRiverRockPlace } from './rock-mesh.ts';
+import { createBlowers } from './blowers.ts';
 
 export function capFitsRock(radius: number, offsetX: number, offsetZ: number, width: number, depth: number): boolean {
   return Number.isFinite(radius) && radius > 0
@@ -55,17 +56,22 @@ export function createObstacles(scene: Scene, course: CourseRuntime, biomeId: Bi
       companion.metadata = { biomeId, role: 'decoration', rockIndex: index };
     }
   });
-  const gate = course.definition.gate;
-  const barrierCasterStart = casters.length;
-  const gateRoot = gate ? createCoralBarrier(scene, course.center(gate.z), gate.z, gate.halfLength, n => {
-    const a = Math.sin(n * 127.1 + 43.7) * 43758.5453; return a - Math.floor(a);
-  }, mat, casters) : null;
-  if (gateRoot) {
-    gateRoot.metadata = { biomeId, role: 'obstacle', gate: true };
-    for (const mesh of casters.slice(barrierCasterStart)) mesh.metadata = { biomeId, role: 'obstacle', gate: true };
-  }
+  const updateBlowers = createBlowers(scene, course, mat, casters);
+  const gates = course.gates.map(gate => {
+    const firstCaster = casters.length;
+    const root = createCoralBarrier(scene, gate.x, gate.z, gate.halfLength, n => {
+      const a = Math.sin(n * 127.1 + 43.7) * 43758.5453; return a - Math.floor(a);
+    }, mat, casters);
+    root.rotation.y = -gate.angleAt(0);
+    root.metadata = { biomeId, role: 'obstacle', gate: true };
+    for (const mesh of casters.slice(firstCaster)) mesh.metadata = root.metadata;
+    return { gate, root };
+  });
   return {
     casters,
-    update(elapsed: number) { if (gateRoot) gateRoot.rotation.y = -elapsed * gate!.angularSpeed; },
+    update(elapsed: number) {
+      updateBlowers(elapsed);
+      for (const { gate, root } of gates) root.rotation.y = -gate.angleAt(elapsed);
+    },
   };
 }

@@ -36,7 +36,7 @@ test('jungle world builds green terrain and its three signature decor families',
   }
   assert.equal(meshes.some(mesh => /outcrop|fan palm|canyon wall|winter fir|snowy pine/i.test(mesh.name)), false, 'other biomes do not leak into jungle');
   assert.ok(world.casters.length > 0, 'the builder returns shadow casters');
-  world.update(2.5, 2.5, false);
+  world.update(2.5, 2.5, 0);
   const gate = scene.meshes.find(mesh => mesh.metadata?.gate === true);
   assert.ok(gate && Number.isFinite(gate.rotation.y), 'shared gate animation receives finite elapsed time');
   const pads = scene.meshes.filter(mesh => mesh.name.includes('jungle lily pad'));

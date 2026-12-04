@@ -16,7 +16,7 @@ export type BiomeLook = Readonly<{
 }>;
 export type BiomeHandle = Readonly<{
   casters: readonly AbstractMesh[];
-  update(time: number): void;
+  update(time: number, courseZ?: number): void;
 }>;
 export type BiomeBuilder = (scene: Scene, course: CourseRuntime, quality: QualitySettings) => BiomeHandle;
 export type BiomeDefinition = Readonly<{ id: BiomeId; look: BiomeLook; build: BiomeBuilder }>;

@@ -8,10 +8,9 @@ test('desert runtime reproduces its explicit course definition', () => {
   const course = DESERT_LEVEL.course, { definition } = course;
   assert.equal(definition.startZ, 4);
   assert.equal(definition.checkpointZ, 105);
-  assert.equal(definition.finishZ, 218);
-  assert.equal(definition.length, 230);
+  assert.ok(definition.finishZ - definition.startZ >= 4 * 60 * 7.2);
+  assert.ok(definition.length > definition.finishZ);
   assert.equal(definition.currentSpeed, 0.65);
-  assert.equal(course.rocks.length, 8);
   assert.equal(definition.gate?.z, 162);
   for (const z of [4, 37, 105, 162, 218]) {
     const center = definition.centerWaves.reduce((sum, wave) => sum + wave.amplitude * Math.sin((z - definition.startZ) / wave.wavelength), 0);

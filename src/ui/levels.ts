@@ -49,7 +49,7 @@ export function mountLevelPicker(
   };
 }
 
-export function renderLevelHud(level: LevelDefinition): void {
+export function renderLevelHud(level: LevelDefinition, reachedZ: number): void {
   const region = document.getElementById('level-region');
   const title = document.getElementById('level-title');
   if (region) region.textContent = level.regionLabel;
@@ -59,8 +59,19 @@ export function renderLevelHud(level: LevelDefinition): void {
     const number = eyebrow.childNodes[0];
     if (number?.nodeType === Node.TEXT_NODE) number.textContent = `МАРШРУТ ${String(level.order).padStart(2, '0')} `;
   }
-  const { startZ, checkpointZ, finishZ } = level.course.definition;
-  const ratio = (checkpointZ - startZ) / (finishZ - startZ);
-  const marker = document.querySelector<HTMLElement>('.route-checkpoint');
-  if (marker) marker.style.left = `${Math.max(0, Math.min(1, ratio)) * 100}%`;
+  const { startZ, finishZ } = level.course.definition;
+  const checkpoints = level.course.checkpoints;
+  const track = document.querySelector('.route-track');
+  if (!track) return;
+  track.querySelectorAll('.route-checkpoint').forEach(marker => marker.remove());
+  for (const z of checkpoints) {
+    const marker = document.createElement('i');
+    marker.className = 'route-checkpoint';
+    marker.classList.toggle('reached', z <= reachedZ);
+    marker.style.left = `${(z - startZ) / (finishZ - startZ) * 100}%`;
+    track.insertBefore(marker, document.getElementById('route-dino'));
+  }
+  const label = document.getElementById('checkpoint-label');
+  if (label) label.textContent = checkpoints.length === 1 ? 'ЧЕКПОИНТ'
+    : `ФЛАГИ ${checkpoints.filter(z => z <= reachedZ).length}/${checkpoints.length}`;
 }

@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame, FIXED_STEP, pauseGame, resumeGame, startGame, stepGame } from '../src/game/simulation.ts';
+import { DESERT_LEVEL, JUNGLE_LEVEL, WINTER_LEVEL } from '../src/levels/index.ts';
+
+const course = DESERT_LEVEL.course;
+const idle = { aimX: 0, aimZ: 1, thrust: false };
+
+test('the first crosswind teaches steering on open water and the stronger wind blows toward a drop', () => {
+  const practice = course.definition.blowers![0], final = course.definition.blowers!.at(-1)!;
+  const firstGap = course.definition.chasms![0], lastGap = course.definition.chasms!.at(-1)!;
+  assert.ok(practice.z + practice.halfSpan < firstGap.startZ);
+  assert.ok(firstGap.endZ < course.definition.checkpointZ);
+  assert.ok(course.definition.gate!.z < lastGap.startZ);
+  assert.ok(final.z > lastGap.startZ && final.z < lastGap.endZ);
+  assert.ok(Math.abs(final.acceleration) > Math.abs(practice.acceleration));
+  assert.equal(Math.sign(final.acceleration), lastGap.side);
+  for (const fan of [practice, final]) {
+    const state = createGame(course);
+    startGame(state, course);
+    state.z = fan.z;
+    state.x = course.center(fan.z) - Math.sign(fan.acceleration) * 4;
+    for (let frame = 0; frame < 60; frame++) stepGame(state, idle, FIXED_STEP, course);
+    assert.ok(state.vx * Math.sign(fan.acceleration) > 0.5);
+    assert.equal(course.windAt(fan.z - fan.halfSpan - 0.1), 0);
+  }
+});
+
+test('crossing each lip drops the raft and returns it once to the last safe start', () => {
+  for (const gap of course.definition.chasms!) {
+    const state = createGame(course);
+    startGame(state, course);
+    state.z = (gap.startZ + gap.endZ) / 2;
+    state.checkpoint = state.z > course.definition.checkpointZ;
+    const edge = course.waterEdge(gap.side, state.z);
+    state.x = edge - gap.side * 0.2;
+    stepGame(state, idle, FIXED_STEP, course);
+    assert.equal(state.fallTime, null, 'the raft stays afloat while its center is supported');
+    state.x = edge + gap.side * 0.2;
+    stepGame(state, idle, FIXED_STEP, course);
+    assert.equal(state.fallTime, 0);
+    pauseGame(state);
+    const paused = structuredClone(state);
+    stepGame(state, idle, 0.075, course);
+    assert.deepEqual(state, paused);
+    resumeGame(state);
+    for (let frame = 0; frame < 120 && !state.respawns; frame++) stepGame(state, idle, FIXED_STEP, course);
+    assert.equal(state.respawns, 1);
+    assert.equal(state.fallTime, null);
+    const lastFlag = course.checkpoints.filter(z => z <= gap.startZ).at(-1);
+    assert.equal(state.z, lastFlag ?? course.definition.startZ);
+    assert.equal(state.vx, 0);
+  }
+});
+
+test('a straight final approach is blown over the edge and countersteering clears it', () => {
+  const gap = course.definition.chasms!.at(-1)!;
+  const fan = course.definition.blowers!.at(-1)!;
+  for (const steer of [0, -0.55]) {
+    const state = createGame(course);
+    startGame(state, course);
+    state.checkpoint = true;
+    state.z = gap.startZ - 1;
+    state.x = course.center(state.z) - 4;
+    state.vz = 4.2;
+    for (let frame = 0; frame < 1200 && state.z < gap.endZ && !state.respawns; frame++) {
+      const aimX = state.z < fan.z + fan.halfSpan ? steer : 0;
+      stepGame(state, { aimX, aimZ: 1, thrust: true }, FIXED_STEP, course);
+    }
+    if (steer === 0) assert.equal(state.respawns, 1);
+    else {
+      assert.equal(state.respawns, 0);
+      assert.ok(state.z >= gap.endZ);
+    }
+  }
+});
+
+test('the other courses retain full-width water and still air', () => {
+  for (const { course: other } of [JUNGLE_LEVEL, WINTER_LEVEL]) {
+    for (let z = 0; z < other.definition.length; z += 1) {
+      assert.equal(other.windAt(z), 0);
+      for (const side of [-1, 1] as const) {
+        assert.equal(other.waterEdge(side, z), other.center(z) + side * other.halfWidth(z));
+      }
+    }
+  }
+});
+
+test('paired gates spin in opposite directions and the last opening needs timing', () => {
+  const pairs = course.gates.filter((gate, i) => course.gates[i + 1]?.z === gate.z);
+  assert.equal(pairs.length, 7);
+  const left = pairs.at(-1)!;
+  const right = course.gates[course.gates.indexOf(left) + 1];
+  assert.ok(left.x < course.center(left.z) && right.x > course.center(left.z));
+  assert.ok(left.angleAt(1) > left.angleAt(0) && right.angleAt(1) < right.angleAt(0));
+  const flag = course.checkpoints.filter(z => z < left.z).at(-1)!;
+  for (const [angle, blocked] of [[Math.PI, true], [Math.PI / 2, false]] as const) {
+    const state = createGame(course);
+    startGame(state, course);
+    state.z = flag;
+    state.x = course.center(flag);
+    stepGame(state, idle, FIXED_STEP, course);
+    assert.equal(state.respawnZ, flag);
+    state.x = (left.x + right.x) / 2;
+    state.z = left.z;
+    state.elapsed = (angle - (left.phase ?? 0)) / left.angularSpeed - FIXED_STEP;
+    stepGame(state, idle, FIXED_STEP, course);
+    assert.equal(state.respawns, blocked ? 1 : 0);
+    if (blocked) assert.equal(state.z, flag);
+  }
+});
