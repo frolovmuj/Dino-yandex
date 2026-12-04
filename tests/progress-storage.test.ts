@@ -11,7 +11,7 @@ test('storage roundtrip uses the versioned progress key', () => {
   };
   const progress = recordFinish(createProgress(), 'desert', 90);
 
-  assert.equal(PROGRESS_KEY, 'dino-drift.progress.v1');
+  assert.equal(PROGRESS_KEY, 'dino-drift.progress.v2');
   assert.equal(saveProgress(storage, progress), true);
   assert.deepEqual([...values.keys()], [PROGRESS_KEY]);
   assert.deepEqual(loadProgress(storage), progress);

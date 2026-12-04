@@ -50,7 +50,7 @@ test('world uses supplied course positions at every quality', () => {
 });
 
 test('world omits the barrier when the course gate is null', () => {
-  const level = { ...DESERT_LEVEL, course: createCourse({ ...DESERT_LEVEL.course.definition, gate: null, additionalGates: [] }) };
+  const level = { ...DESERT_LEVEL, course: createCourse({ ...DESERT_LEVEL.course.definition, gate: null, additionalGates: [], encounters: [] }) };
   const engine = new NullEngine();
   const scene = new Scene(engine);
   createWorld(scene, level, qualitySettings('?quality=low'));

@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createGame, FIXED_STEP, MAX_SPEED, startGame, stepGame } from '../src/game/simulation.ts';
 import { LEVELS } from '../src/levels/index.ts';
 
-const LIMIT_SECONDS = 360;
+const LIMIT_SECONDS = 1200;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const pointSegmentDistance = (px, pz, a, b) => {
   const dx = b.x - a.x, dz = b.z - a.z;
@@ -99,4 +99,4 @@ assert.ok(results.every(result => result.completed), 'all three physics routes f
 assert.ok(results.every(result => result.peakSpeed <= MAX_SPEED + 1e-8), 'MAX_SPEED remains enforced across maps');
 const canyon = results.find(result => result.id === 'desert');
 assert.deepEqual(canyon.flags, LEVELS[0].course.checkpoints);
-assert.ok(canyon.elapsed >= 240 && canyon.elapsed <= 300, 'canyon run takes four to five minutes');
+assert.ok(canyon.elapsed >= 300 && canyon.elapsed <= 420, 'canyon run meets the new five to seven minute target');

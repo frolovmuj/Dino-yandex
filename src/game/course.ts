@@ -1,6 +1,9 @@
 import type { BankSide, CourseDefinition, CourseRuntime, Rock as RuntimeRock, RotatingGate } from '../levels/types.ts';
+import { validateCourseLayout } from '../levels/validate-layout.ts';
 
 export function createCourse(definition: CourseDefinition): CourseRuntime {
+  const issue = validateCourseLayout(definition)[0];
+  if (issue) throw new Error(`Invalid course field: ${issue.path} (${issue.code})`);
   const fail = (field: string): never => { throw new Error(`Invalid course field: ${field}`); };
   const finite = (value: number, field: string) => {
     if (!Number.isFinite(value)) fail(field);
@@ -92,7 +95,7 @@ export function createCourse(definition: CourseDefinition): CourseRuntime {
     const offset = gate.offsetX ?? 0;
     if (!(Math.abs(offset) + gate.radius < halfWidth(gate.z))) fail('gate.offsetX');
     const clearance = gate.halfLength + gate.radius;
-    if (!(gate.z - clearance > definition.checkpointZ && gate.z + clearance < definition.finishZ &&
+    if (!(gate.z - clearance > definition.startZ + 1.15 && gate.z + clearance < definition.finishZ &&
       checkpoints.every(z => Math.abs(z - gate.z) > clearance + 1.15))) fail('gate.z');
     const x = center(gate.z) + offset;
     const angleAt = (elapsed: number) => (gate.phase ?? 0) + elapsed * gate.angularSpeed * (gate.reverse ? -1 : 1);

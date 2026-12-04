@@ -7,11 +7,11 @@ import { DESERT_LEVEL } from '../src/levels/desert.ts';
 test('desert runtime reproduces its explicit course definition', () => {
   const course = DESERT_LEVEL.course, { definition } = course;
   assert.equal(definition.startZ, 4);
-  assert.equal(definition.checkpointZ, 105);
+  assert.equal(definition.checkpointZ, 244);
   assert.ok(definition.finishZ - definition.startZ >= 4 * 60 * 7.2);
   assert.ok(definition.length > definition.finishZ);
   assert.equal(definition.currentSpeed, 0.65);
-  assert.equal(definition.gate?.z, 162);
+  assert.equal(definition.gate?.z, 354);
   for (const z of [4, 37, 105, 162, 218]) {
     const center = definition.centerWaves.reduce((sum, wave) => sum + wave.amplitude * Math.sin((z - definition.startZ) / wave.wavelength), 0);
     const halfWidth = definition.halfWidthBase + definition.halfWidthWave.amplitude * Math.sin(z / definition.halfWidthWave.wavelength);
@@ -22,7 +22,7 @@ test('desert runtime reproduces its explicit course definition', () => {
     const actual = course.gateSegment(elapsed)!;
     const gate = definition.gate!;
     const angle = elapsed * gate.angularSpeed;
-    const dx = Math.cos(angle) * gate.halfLength, dz = Math.sin(angle) * gate.halfLength, cx = course.center(gate.z);
+    const dx = Math.cos(angle) * gate.halfLength, dz = Math.sin(angle) * gate.halfLength, cx = course.center(gate.z) + (gate.offsetX ?? 0);
     assert.deepEqual(actual, { ax: cx - dx, az: gate.z - dz, bx: cx + dx, bz: gate.z + dz });
   }
   assert.equal(course.gateSegment(0) !== null, true);

@@ -88,7 +88,7 @@ test('the other courses retain full-width water and still air', () => {
 
 test('paired gates spin in opposite directions and the last opening needs timing', () => {
   const pairs = course.gates.filter((gate, i) => course.gates[i + 1]?.z === gate.z);
-  assert.equal(pairs.length, 7);
+  assert.equal(pairs.length, 6);
   const left = pairs.at(-1)!;
   const right = course.gates[course.gates.indexOf(left) + 1];
   assert.ok(left.x < course.center(left.z) && right.x > course.center(left.z));

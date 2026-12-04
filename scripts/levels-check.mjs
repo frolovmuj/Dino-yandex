@@ -100,7 +100,7 @@ try {
   await finishNaturally();
   assert.equal(await campaignPage.locator('#next-level').isVisible(), true, 'desert finish offers jungle');
   assert.equal(await campaignPage.locator('#campaign-complete').isVisible(), false);
-  const desertSave = JSON.parse(await campaignPage.evaluate(() => localStorage.getItem('dino-drift.progress.v1')));
+  const desertSave = JSON.parse(await campaignPage.evaluate(() => localStorage.getItem('dino-drift.progress.v2')));
   assert.equal(desertSave.levels.desert.completed, true, 'real finish persists desert before showing next action');
   const reloadCheck = await campaign.newPage();
   await injectHarness(reloadCheck);
@@ -116,7 +116,7 @@ try {
   assert.equal(await campaignPage.locator('#level-region').textContent(), 'ДЖУНГЛИ');
   assert.equal(await campaignPage.locator('#level-picker [data-level-id="jungle"]').getAttribute('aria-pressed'), 'true');
   assert.notEqual(await campaignPage.locator('#fire-panel').getAttribute('data-mode'), 'burning', 'held fire does not carry into the next map');
-  const jungleMarker = await campaignPage.locator('.route-checkpoint').evaluate(marker => marker.style.left);
+  const jungleMarker = await campaignPage.locator('.route-checkpoint').first().evaluate(marker => marker.style.left);
   assert.ok(Math.abs(parseFloat(jungleMarker) - (111 / 234 * 100)) < 0.001, `checkpoint marker follows jungle course, got ${jungleMarker}`);
   await campaignPage.locator('#start').click();
   await campaignPage.waitForTimeout(120);
@@ -131,7 +131,7 @@ try {
   await finishNaturally();
   assert.equal(await campaignPage.locator('#next-level').isVisible(), false, 'winter does not offer a fourth level');
   assert.equal(await campaignPage.locator('#campaign-complete').isVisible(), true);
-  const winterSave = JSON.parse(await campaignPage.evaluate(() => localStorage.getItem('dino-drift.progress.v1')));
+  const winterSave = JSON.parse(await campaignPage.evaluate(() => localStorage.getItem('dino-drift.progress.v2')));
   assert.equal(winterSave.levels.jungle.completed, true);
   assert.equal(winterSave.levels.winter.completed, true);
   await campaignPage.locator('#restart-finished').click();

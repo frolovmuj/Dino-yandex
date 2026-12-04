@@ -97,7 +97,7 @@ try {
     const emptyCourse = createCourse({ ...getLevel('desert').course.definition,
       startZ: 4, checkpointZ: 10, finishZ: 20, length: 30, centerWaves: [],
       halfWidthBase: 8, halfWidthWave: { amplitude: 0, wavelength: 10 },
-      rocks: [], gate: null, additionalGates: [], additionalCheckpoints: [], blowers: [], chasms: [] });
+      sections: undefined, encounters: [], rocks: [], gate: null, additionalGates: [], additionalCheckpoints: [], blowers: [], chasms: [] });
     const emptyLevel = { ...getLevel('desert'), course: emptyCourse };
     const emptyLoad = view.loadLevel(emptyLevel).then(() => 'ready', error => `error: ${error.message}`);
     const emptyCourseResult = await Promise.race([emptyLoad, new Promise(resolve => setTimeout(() => resolve('timeout: 20s'), 20000))]);

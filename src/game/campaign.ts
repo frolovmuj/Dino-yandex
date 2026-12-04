@@ -1,18 +1,18 @@
 import type { LevelId } from '../levels/types.ts';
 
-export type LevelResult = { completed: boolean; bestTime: number | null };
+export type LevelResult = { completed: boolean; bestTime: number | null; courseRevision: 2 };
 export type CampaignProgress = {
-  version: 1;
+  version: 2;
   levels: Record<LevelId, LevelResult>;
 };
 
 export function createProgress(): CampaignProgress {
   return {
-    version: 1,
+    version: 2,
     levels: {
-      desert: { completed: false, bestTime: null },
-      jungle: { completed: false, bestTime: null },
-      winter: { completed: false, bestTime: null },
+      desert: { completed: false, bestTime: null, courseRevision: 2 },
+      jungle: { completed: false, bestTime: null, courseRevision: 2 },
+      winter: { completed: false, bestTime: null, courseRevision: 2 },
     },
   };
 }
@@ -36,10 +36,11 @@ export function recordFinish(
   const previousBest = progress.levels[id].bestTime;
   const nextResult: LevelResult = {
     completed: true,
+    courseRevision: 2,
     bestTime: previousBest === null ? elapsed : Math.min(previousBest, elapsed),
   };
   return {
-    version: 1,
+    version: 2,
     levels: {
       desert: id === 'desert'
         ? nextResult
@@ -66,41 +67,28 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function isLevelResult(value: unknown): value is LevelResult {
-  if (!isObject(value) || typeof value.completed !== 'boolean') return false;
-  if (value.completed) {
-    return typeof value.bestTime === 'number' && Number.isFinite(value.bestTime) && value.bestTime > 0;
-  }
-  return value.bestTime === null;
+export function decodeProgress(raw: string | null, legacy = false): CampaignProgress | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isObject(parsed) || parsed.version !== (legacy ? 1 : 2) || !isObject(parsed.levels)) return null;
+    const result = createProgress();
+    for (const id of ['desert', 'jungle', 'winter'] as const) {
+      const value = parsed.levels[id];
+      if (!isObject(value) || typeof value.completed !== 'boolean') return null;
+      if (!legacy && value.courseRevision !== 2) return null;
+      const validTime = typeof value.bestTime === 'number' && Number.isFinite(value.bestTime) && value.bestTime > 0;
+      if (value.bestTime !== null && !validTime) return null;
+      if (!value.completed && value.bestTime !== null) return null;
+      if (legacy && value.completed && !validTime) return null;
+      result.levels[id] = { completed: value.completed, bestTime: legacy && id === 'desert' ? null : value.bestTime as number | null, courseRevision: 2 };
+    }
+    if (result.levels.jungle.completed && !result.levels.desert.completed) return null;
+    if (result.levels.winter.completed && !result.levels.jungle.completed) return null;
+    return result;
+  } catch { return null; }
 }
 
 export function parseProgress(raw: string | null): CampaignProgress {
-  const empty = createProgress();
-  if (raw === null) return empty;
-
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isObject(parsed) || parsed.version !== 1 || !isObject(parsed.levels)) return empty;
-
-    const sourceLevels = parsed.levels;
-    if (!Object.hasOwn(sourceLevels, 'desert') || !Object.hasOwn(sourceLevels, 'jungle') || !Object.hasOwn(sourceLevels, 'winter')) return empty;
-
-    const desert = sourceLevels.desert;
-    const jungle = sourceLevels.jungle;
-    const winter = sourceLevels.winter;
-    if (!isLevelResult(desert) || !isLevelResult(jungle) || !isLevelResult(winter)) return empty;
-    if (jungle.completed && !desert.completed) return empty;
-    if (winter.completed && (!desert.completed || !jungle.completed)) return empty;
-
-    return {
-      version: 1,
-      levels: {
-        desert: { completed: desert.completed, bestTime: desert.bestTime },
-        jungle: { completed: jungle.completed, bestTime: jungle.bestTime },
-        winter: { completed: winter.completed, bestTime: winter.bestTime },
-      },
-    };
-  } catch {
-    return empty;
-  }
+  return decodeProgress(raw) ?? createProgress();
 }

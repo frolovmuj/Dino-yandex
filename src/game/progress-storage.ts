@@ -1,13 +1,13 @@
-import { createProgress, parseProgress } from './campaign.ts';
+import { createProgress, decodeProgress } from './campaign.ts';
 import type { CampaignProgress } from './campaign.ts';
 
 export type ProgressStorage = Pick<Storage, 'getItem' | 'setItem'>;
-export const PROGRESS_KEY = 'dino-drift.progress.v1';
+export const PROGRESS_KEY = 'dino-drift.progress.v2';
 
 export function loadProgress(storage: ProgressStorage | null): CampaignProgress {
   if (!storage) return createProgress();
   try {
-    return parseProgress(storage.getItem(PROGRESS_KEY));
+    return decodeProgress(storage.getItem(PROGRESS_KEY)) ?? decodeProgress(storage.getItem('dino-drift.progress.v1'), true) ?? createProgress();
   } catch {
     return createProgress();
   }

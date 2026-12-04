@@ -41,7 +41,11 @@ export function mountLevelPicker(
         button.title = loading ? 'Загрузка маршрута…' : unlocked ? `Выбрать маршрут: ${button.textContent}` : 'Пройди предыдущий уровень';
         button.dataset.completed = String(progress.levels[id].completed);
         const reason = button.querySelector<HTMLElement>('.level-lock-reason');
-        if (reason) reason.hidden = unlocked || loading;
+        if (reason) {
+          const migrated = progress.levels[id].completed && progress.levels[id].bestTime === null;
+          reason.textContent = migrated ? 'Рекорд ещё не установлен' : 'Пройди предыдущий уровень';
+          reason.hidden = loading || (unlocked && !migrated);
+        }
         button.setAttribute('aria-label', `${button.querySelector('.level-option-name')?.textContent ?? id}${unlocked ? '' : ', Пройди предыдущий уровень'}`);
       }
     },

@@ -30,7 +30,7 @@ test('results preserve best valid time', () => {
 
   assert.equal(afterFaster.levels.desert.bestTime, 80);
   assert.deepEqual(initial, createProgress());
-  assert.deepEqual(afterSlower.levels.desert, { completed: true, bestTime: 90 });
+  assert.deepEqual(afterSlower.levels.desert, { completed: true, bestTime: 90, courseRevision: 2 });
   for (const elapsed of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
     assert.throws(() => recordFinish(initial, 'desert', elapsed), Error);
   }
@@ -48,7 +48,7 @@ test('progress parsing rejects corrupt payload', () => {
   const malformed = [
     null,
     '{',
-    JSON.stringify({ version: 2, levels: empty.levels }),
+    JSON.stringify({ version: 99, levels: empty.levels }),
     JSON.stringify({ version: 1 }),
     JSON.stringify({ version: 1, levels: { ...empty.levels, desert: { completed: 'yes', bestTime: null } } }),
     JSON.stringify({ version: 1, levels: { ...empty.levels, desert: { completed: true, bestTime: -1 } } }),

@@ -1,3 +1,5 @@
+import type { EncounterDefinition, SectionMetadata } from './layout-types.ts';
+
 export type LevelId = 'desert' | 'jungle' | 'winter';
 export type BiomeId = LevelId;
 export type Wave = Readonly<{ amplitude: number; wavelength: number }>;
@@ -29,6 +31,8 @@ export type CourseDefinition = Readonly<{
   additionalCheckpoints?: readonly number[];
   blowers?: readonly Blower[];
   chasms?: readonly Chasm[];
+  sections?: readonly SectionMetadata[];
+  encounters?: readonly EncounterDefinition[];
 }>;
 export type CourseRuntime = Readonly<{
   definition: CourseDefinition;
