@@ -36,6 +36,8 @@ function facetedSurface(name: string, scene: Scene) {
 }
 
 function stoneMaterial(name: string, scene: Scene) {
+  const existing = scene.getMaterialByName(name);
+  if (existing instanceof StandardMaterial) return existing;
   const material = new StandardMaterial(name, scene);
   material.specularColor = Color3.Black();
   material.backFaceCulling = false;

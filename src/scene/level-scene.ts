@@ -1,3 +1,4 @@
+import './webgl-shaders.ts';
 import { Scene } from '@babylonjs/core/scene.js';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera.js';
 import { Camera } from '@babylonjs/core/Cameras/camera.js';
@@ -103,7 +104,9 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
       camera.fov = portrait ? 0.6 : 0.78; camera.position.set(lastX + (portrait ? 0 : 3.1), 18, lastZ - 14);
       camera.setTarget(new Vector3(lastX, 0, lastZ + (portrait ? 5 : 6)));
       sun.position.set(lastX - sunDir.x * 55, -sunDir.y * 55, lastZ + 10 - sunDir.z * 55);
-      character.update(state, thrust, animationDt, time); world.update(time, state.elapsed, state.checkpoint); scene.render();
+      character.update(state, thrust, animationDt, time);
+      world.update(time, state.elapsed, state.checkpoint ? state.respawnZ : course.definition.startZ, state.z);
+      scene.render();
     },
     aimAt(clientX, clientY) {
       const rect = engine.getRenderingCanvas()!.getBoundingClientRect();

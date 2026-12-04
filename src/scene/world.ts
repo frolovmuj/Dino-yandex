@@ -21,8 +21,8 @@ export function createWorld(scene: Scene, level: LevelDefinition, quality: Quali
   }
   return {
     casters,
-    update(time, elapsed, checkpoint) {
-      water.update(time); obstacles.update(elapsed); markers.update(time, checkpoint); land.update(time);
+    update(time, elapsed, reachedZ, courseZ) {
+      water.update(time, courseZ); obstacles.update(elapsed); markers.update(time, reachedZ); land.update(time, courseZ);
     },
   };
 }

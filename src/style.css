@@ -33,6 +33,13 @@ button:disabled { cursor: default; }
 .ui-button--cream { color: var(--ui-ink); background: var(--ui-cream); box-shadow: 0 5px 0 #d2a185; }
 .ui-button--cream:active:not(:disabled) { box-shadow: 0 2px 0 #d2a185; }
 .icon-button { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border: 3px solid var(--ui-ink); border-radius: 50%; background: var(--ui-teal); color: var(--ui-cream); font-size: 20px; font-weight: 900; line-height: 1; box-shadow: 0 5px 0 var(--ui-teal-edge); transition: transform .12s ease, box-shadow .12s ease; }
+.icon-button svg { display: block; width: 22px; height: 22px; overflow: visible; }
+#music svg, #exit svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; }
+#mute svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.1; }
+#mute .speaker-shape, #pause svg { fill: currentColor; stroke: none; }
+#mute .sound-slash { display: none; }
+#mute[data-muted="true"] .sound-wave { display: none; }
+#mute[data-muted="true"] .sound-slash { display: block; }
 .icon-button:hover:not(:disabled) { filter: brightness(1.12); }
 .icon-button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--ui-teal-edge); }
 .progress-bar { position: relative; height: 13px; overflow: visible; border: 2px solid var(--ui-ink); border-radius: 999px; background: var(--ui-cream); box-shadow: inset 0 1px 2px #183d3d20; }
@@ -78,6 +85,19 @@ body[data-phase="ready"] .level-label, body[data-phase="ready"] .game-stats { di
 .menu-main-action { width: 100%; min-height: 62px; font-size: clamp(15px, 1.5vw, 19px); }
 .menu-main-action span { font-size: 20px; }
 .menu-caption { margin: 23px 0 0; color: var(--ui-muted); font-size: 9px; font-weight: 900; letter-spacing: .09em; }
+body[data-phase="ready"] .profile-card,
+body[data-phase="ready"] .mode-card { display: none; }
+body[data-phase="ready"] .menu-grid { width: min(580px, 100%); grid-template-columns: minmax(0, 1fr); gap: 0; }
+body[data-phase="ready"] .main-menu-card { width: 100%; padding: clamp(32px, 5vw, 58px); }
+body[data-phase="ready"] .main-menu-card h2 { margin-bottom: clamp(28px, 4vh, 42px); font-size: clamp(23px, 3vw, 32px); }
+body[data-phase="ready"] .main-menu-actions { gap: clamp(14px, 2vh, 22px); }
+body[data-phase="ready"] .menu-main-action { min-height: clamp(68px, 8vh, 84px); font-size: clamp(18px, 2vw, 24px); }
+body[data-phase="ready"] .menu-main-action span { font-size: 25px; }
+body[data-phase="ready"] .level-picker { gap: 11px; margin-top: 26px; }
+body[data-phase="ready"] .level-picker-heading { font-size: 11px; }
+body[data-phase="ready"] .level-picker-options { gap: 10px; }
+body[data-phase="ready"] .level-option { min-height: 48px; padding: 9px 6px; font-size: 11px; }
+body[data-phase="ready"] .menu-caption { margin-top: 26px; font-size: 11px; }
 .level-picker { display: grid; gap: 7px; margin-top: 17px; }
 .level-picker-heading { color: var(--ui-muted); font-size: 8px; font-weight: 1000; letter-spacing: .12em; }
 .level-picker-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -133,6 +153,7 @@ kbd { display: inline-block; min-width: 40px; padding: 4px 7px; border: 2px soli
 .route-track #route-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: inherit; background: var(--ui-aqua); }
 .route-checkpoint { position: absolute; top: 50%; left: 47.2%; width: 14px; height: 14px; border: 2px solid var(--ui-ink); border-radius: 50%; background: var(--ui-orange); transform: translate(-50%, -50%); }
 .route-track #route-dino { position: absolute; top: 50%; left: 0; color: var(--ui-ink); font-size: 16px; line-height: 1; transform: translate(-50%, -50%); transition: left .12s linear; }
+.route-checkpoint.reached { background: var(--ui-aqua); }
 .respawn-button { margin-left: auto; white-space: nowrap; pointer-events: auto; }
 
 .game-stats + #toast { position: absolute; z-index: 9; top: 158px; left: 50%; max-width: min(70%, 520px); padding: 11px 18px; border: 3px solid var(--ui-ink); border-radius: 999px; background: var(--ui-cream); color: var(--ui-ink); font-size: 11px; font-weight: 900; text-align: center; opacity: 0; transform: translate(-50%, -10px); transition: opacity .2s, transform .2s; }
@@ -210,9 +231,10 @@ body[data-phase="paused"] #touch-controls, body[data-phase="finished"] #touch-co
   body[data-phase="ready"] #mute { left: 63px; }
   body[data-phase="ready"] #exit { right: 14px; }
   .icon-button { width: 41px; height: 41px; border-width: 2px; font-size: 17px; box-shadow: 0 4px 0 var(--ui-teal-edge); }
+  .icon-button svg { width: 19px; height: 19px; }
   .top-actions { gap: 7px; }
-  .menu-overlay { inset: 76px 0 0; display: block; overflow: auto; padding: 14px 14px max(30px, env(safe-area-inset-bottom)); touch-action: pan-y; }
-  .menu-grid { width: min(460px, 100%); grid-template-columns: 1fr; gap: 14px; margin: 0 auto; }
+  .menu-overlay { inset: 76px 0 0; display: flex; overflow: auto; padding: 14px 14px max(30px, env(safe-area-inset-bottom)); touch-action: pan-y; }
+  .menu-grid { width: min(560px, 100%); grid-template-columns: 1fr; gap: 14px; margin: auto; }
   .menu-card, .main-menu-card { padding: 18px 20px; }
   .menu-card h2 { margin-bottom: 10px; font-size: 16px; }
   .dino-preview { height: 112px; }
@@ -269,6 +291,7 @@ body[data-phase="paused"] #touch-controls, body[data-phase="finished"] #touch-co
   body[data-phase="ready"] #mute { left: 52px; }
   body[data-phase="ready"] #exit { right: 10px; }
   body[data-phase="ready"] .icon-button { width: 35px; height: 35px; font-size: 15px; }
+  body[data-phase="ready"] .icon-button svg { width: 17px; height: 17px; }
   .menu-overlay { inset-block-start: 67px; padding-inline: 10px; }
   .menu-grid { gap: 11px; }
   .menu-card, .main-menu-card { padding: 15px 16px; }
@@ -291,7 +314,7 @@ body[data-phase="paused"] #touch-controls, body[data-phase="finished"] #touch-co
   .menu-overlay { padding-top: 92px; padding-bottom: 20px; }
   .menu-grid { gap: 15px; }
   .menu-card { padding: 15px 19px; }
-  .main-menu-card { padding: 20px; }
+  body[data-phase="ready"] .main-menu-card { padding: clamp(24px, 4vw, 38px); }
   .dino-preview { height: 105px; }
   .main-menu-actions { gap: 10px; }
   .menu-main-action { min-height: 47px; }

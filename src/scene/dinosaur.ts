@@ -58,7 +58,9 @@ export function createDinosaur(scene: Scene) {
       const speed = Math.hypot(state.vx, state.vz);
       if (state.elapsed < previousElapsed) fire.reset();
       previousElapsed = state.elapsed;
-      raft.position.set(x, 0.05 + Math.sin(time * 2.2) * 0.035, z);
+      const fall = state.fallTime ?? 0;
+      raft.position.set(x, 0.05 + Math.sin(time * 2.2) * 0.035 - 14 * fall * fall, z);
+      raft.rotation.x = fall * 1.8;
       raft.rotation.z = Math.sin(time * 2.9) * 0.018;
       const target = Math.atan2(aimX, aimZ), facing = target + Math.PI;
       const difference = Math.atan2(Math.sin(facing - rotation), Math.cos(facing - rotation));
@@ -69,7 +71,8 @@ export function createDinosaur(scene: Scene) {
       for (const wake of wakes) {
         const age = (time * 0.6 + wake.phase) % 1;
         wake.mesh.position.set(x - aimX * age * (0.7 + speed * 0.15), 0.055, z - aimZ * age * (0.7 + speed * 0.15));
-        wake.mesh.scaling.setAll(1.8 + age * 2.5); wake.mesh.visibility = (1 - age) * (0.2 + speed / 20);
+        wake.mesh.scaling.setAll(1.8 + age * 2.5);
+        wake.mesh.visibility = state.fallTime === null ? (1 - age) * (0.2 + speed / 20) : 0;
       }
     },
   };

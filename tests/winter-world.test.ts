@@ -67,7 +67,7 @@ test('winter world builds snowy terrain, evergreen groves, and snow details only
   }
   assert.equal(capFitsRock(1, 0, 0, 3, 3), false, 'cap bounds check rejects a footprint larger than its collision radius');
   assert.ok(world.casters.length > 0, 'winter builder returns shadow casters');
-  world.update(2.5, 2.5, false);
+  world.update(2.5, 2.5, 0);
   const gate = scene.meshes.find(mesh => mesh.metadata?.gate === true);
   assert.ok(gate && Number.isFinite(gate.rotation.y), 'shared gate animation receives finite elapsed time');
   scene.dispose(); engine.dispose();

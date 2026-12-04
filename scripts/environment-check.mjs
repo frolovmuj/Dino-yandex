@@ -65,6 +65,10 @@ try {
       ['middle', (d.startZ + d.finishZ) / 2, 46, 'playing', false],
       ['checkpoint', d.checkpointZ, 41, 'playing', true],
       ['barrier', d.gate?.z ?? d.checkpointZ + 12, 60, 'playing', true],
+      ...(d.blowers ?? []).flatMap((fan, i, all) => i === 0 || i === all.length - 1
+        ? [['blower-' + (i + 1), fan.z - 7, 45, 'playing', fan.z > d.checkpointZ]] : []),
+      ...c.gates.filter((gate, i) => c.gates[i + 1]?.z === gate.z).slice(-1)
+        .map(gate => ['paired-gates', gate.z - 8, 24, 'playing', true]),
       ['finish', d.finishZ - 3, 84, 'playing', true],
       ['pause', d.checkpointZ, 41, 'paused', true],
     ];

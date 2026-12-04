@@ -1,8 +1,9 @@
 import './design-tokens.css';
 import './style.css';
 import { pauseGame, resumeGame, returnToCheckpoint, stepGame, FIXED_STEP } from './game/simulation';
+import type { GameState } from './game/simulation';
 import { DESERT_LEVEL } from './levels';
-import type { LevelId } from './levels/types';
+import type { CourseRuntime, LevelId } from './levels/types';
 import { createView } from './scene/view';
 import { createInput } from './input';
 import { createAudio } from './audio';
@@ -18,6 +19,19 @@ const formatTime = (seconds: number) => {
   const whole = Math.floor(seconds % 60).toString().padStart(2, '0');
   return `${minutes}:${whole}.${Math.floor((seconds % 1) * 10)}`;
 };
+
+function runStatus(state: GameState, course: CourseRuntime, thrust: boolean, speed: number) {
+  if (state.phase === 'ready') return 'Готов к приключению';
+  if (state.phase === 'paused') return 'Небольшая передышка';
+  if (state.phase === 'finished') return 'Финиш!';
+  if (state.fallTime !== null) return 'Плот падает!';
+  if (state.fire.phase === 'penalty') return 'Перегрев — ждём пепел';
+  const wind = course.windAt(state.z);
+  if (Math.abs(wind) > 0.1) return wind > 0 ? 'Ветер сносит вправо →' : '← Ветер сносит влево';
+  if (thrust) return 'Огненный дино-вперёд!';
+  if (speed <= course.definition.currentSpeed + 0.15 && state.vz > 0) return 'Течение несёт плот';
+  return speed > 0.5 ? 'Плывём по инерции' : 'Выдохни немного огня';
+}
 
 async function boot() {
   try {
@@ -62,7 +76,7 @@ async function boot() {
       loadingTitle.textContent = session.loading ? 'Готовим новый маршрут…' : defaultLoadingTitle;
       loading.hidden = bootReady && !session.loading;
       element('checkpoint-label').classList.toggle('reached', state.checkpoint);
-      renderLevelHud(level);
+      renderLevelHud(level, state.checkpoint ? state.respawnZ : level.course.definition.startZ);
       picker.update(session.progress, level.id, session.loading);
       const next = level.id !== 'winter';
       element<HTMLButtonElement>('next-level').hidden = state.phase !== 'finished' || !next;
@@ -120,10 +134,11 @@ async function boot() {
       toast(state.checkpoint ? 'Снова у контрольной точки. Попробуем ещё!' : 'Плот вернулся к старту.');
     });
     element('mute').addEventListener('click', () => {
-      const muted = audio.mute(); element('mute').textContent = muted ? '♪̸' : '♫';
-      element('mute').setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
-      element('mute').title = muted ? 'Включить звук' : 'Выключить звук';
-      element('mute').setAttribute('aria-pressed', String(muted));
+      const muted = audio.mute(), button = element('mute');
+      button.dataset.muted = String(muted);
+      button.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
+      button.title = muted ? 'Включить звук' : 'Выключить звук';
+      button.setAttribute('aria-pressed', String(muted));
     });
     window.addEventListener('keydown', e => {
       const phase = session.state.phase;
@@ -143,17 +158,19 @@ async function boot() {
       if (!session.loading && state.phase === 'playing') {
         accumulator += dt;
         while (accumulator >= FIXED_STEP) {
-          const oldCheckpoint = state.checkpoint, oldRespawns = state.respawns, oldEvent = state.eventId;
+          const oldRespawns = state.respawns, oldEvent = state.eventId;
+          const wasFalling = state.fallTime !== null;
           const oldFirePhase = state.fire.phase, oldAsh = state.fire.ashId;
           stepGame(state, controls, FIXED_STEP, level.course); accumulator -= FIXED_STEP;
           if (oldFirePhase !== 'penalty' && state.fire.phase === 'penalty') { toast('Перегрев! Секунда передышки — сейчас будет пепел.'); audio.effect('overheat'); }
           if (state.fire.ashId !== oldAsh) { toast('Апчхи! Штраф окончен — огонь восстанавливается.'); audio.effect('ash'); }
-          if (!oldCheckpoint && state.checkpoint) {
-            toast('Контрольная точка! Впереди — вращающийся барьер.'); audio.effect('checkpoint'); syncPhase();
+          if (state.eventId !== oldEvent && state.lastEvent === 'checkpoint') {
+            toast('Флаг пройден! При падении плот вернётся сюда.'); audio.effect('checkpoint'); syncPhase();
           }
           if (oldRespawns !== state.respawns) {
             input.clear(true); accumulator = 0; audio.effect('respawn');
-            toast('Осторожнее с барьером! Плот вернулся к точке.'); break;
+            const cause = wasFalling ? 'Плот сорвался в пропасть.' : 'Плот задел крутилку.';
+            toast(cause + (state.checkpoint ? ' Возврат к флагу.' : ' Возврат к старту.')); break;
           }
           if (state.eventId !== oldEvent && state.lastEvent === 'bump' && now > bumpCooldown) { audio.effect('bump'); bumpCooldown = now + 250; }
           if (state.lastEvent === 'finish') {
@@ -167,7 +184,7 @@ async function boot() {
       view.render(state, actualThrust, dt);
       element('timer').textContent = formatTime(state.elapsed);
       element('speed').innerHTML = `${velocity.toFixed(1)} <small>м/с</small>`;
-      element('status').textContent = state.phase === 'ready' ? 'Готов к приключению' : state.phase === 'paused' ? 'Небольшая передышка' : state.phase === 'finished' ? 'Финиш!' : state.fire.phase === 'penalty' ? 'Перегрев — ждём пепел' : actualThrust ? 'Огненный дино-вперёд!' : velocity <= level.course.definition.currentSpeed + 0.15 && state.vz > 0 ? 'Течение несёт плот' : velocity > 0.5 ? 'Плывём по инерции' : 'Выдохни немного огня';
+      element('status').textContent = runStatus(state, level.course, actualThrust, velocity);
       const heat = Math.round(state.fire.heat * 100);
       const mode = state.fire.phase === 'ready' ? actualThrust ? 'burning' : heat > 0 ? 'cooling' : 'ready' : state.fire.phase;
       element('fire-panel').dataset.mode = mode;

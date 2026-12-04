@@ -1,5 +1,5 @@
-export const FIRE_SECONDS = 6;
-export const COOLING_SECONDS = 2;
+export const FIRE_SECONDS = 10;
+export const COOLING_SECONDS = 1;
 export const PENALTY_SECONDS = 1;
 export type FireState = {
   phase: 'ready' | 'penalty';

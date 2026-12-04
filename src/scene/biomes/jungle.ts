@@ -9,6 +9,7 @@ import type { CourseRuntime } from '../../levels/types.ts';
 import type { QualitySettings } from '../look.ts';
 import type { BiomeDefinition, BiomeHandle } from './types.ts';
 import { JUNGLE_LOOK as look } from './jungle-look.ts';
+import { buildJungleDetails } from './jungle-details.ts';
 
 const tagged = (mesh: AbstractMesh, role: 'terrain' | 'decoration') => {
   mesh.metadata = { ...(mesh.metadata ?? {}), biomeId: 'jungle', role };
@@ -90,15 +91,19 @@ export function buildJungle(scene: Scene, course: CourseRuntime, quality: Qualit
     tagged(mesh, 'decoration');
     return mesh;
   };
-  const trunk = () => {
+  const shared = (build: () => Mesh) => {
+    let source: Mesh | undefined;
+    return () => source ? source.createInstance(source.name) : (source = build());
+  };
+  const trunk = shared(() => {
     const mesh = MeshBuilder.CreateCylinder('broadleaf tree trunk', { height: 1, diameterTop: 0.3, diameterBottom: 0.58, tessellation: 7 }, scene);
     mesh.material = material('#624b35'); casters.push(mesh); return mesh;
-  };
+  });
   const crownColors = ['#357443', '#43854b', '#55934e', '#286b40', '#70a34f'];
-  const crown = (color: string) => () => {
+  const crowns = crownColors.map(color => shared(() => {
     const mesh = MeshBuilder.CreateSphere('broadleaf tree crown', { diameter: 1, segments: 6 }, scene);
     mesh.material = material(color); casters.push(mesh); return mesh;
-  };
+  }));
   // Place broadleaf crowns in loose paired groves on the high outer shoulders.
   const treeCount = Math.ceil(course.definition.length / look.treeSpacing) * 2;
   for (let i = 0; i < treeCount; i++) {
@@ -112,7 +117,7 @@ export function buildJungle(scene: Scene, course: CourseRuntime, quality: Qualit
     for (let j = 0; j < canopyCount; j++) {
       const angle = j * Math.PI * 2 / canopyCount + rand(i + 52) * 0.6;
       const offset = size * 0.35;
-      place(crown(crownColors[Math.floor(rand(i * 7 + j + 60) * crownColors.length)]), 'broadleaf tree crown',
+      place(crowns[Math.floor(rand(i * 7 + j + 60) * crowns.length)], 'broadleaf tree crown',
         x + Math.cos(angle) * offset, y + height + (j === 1 ? 0.75 : 0.1), z + Math.sin(angle) * offset,
         [size, size * 0.78, size * 0.92]);
     }
@@ -152,6 +157,8 @@ export function buildJungle(scene: Scene, course: CourseRuntime, quality: Qualit
       [0.72 + rand(i + 2_400) * 0.58, 1, 0.9 + rand(i + 2_500) * 0.55], rand(i + 2_600) * Math.PI);
     mesh.position.y = 0.075;
   }
+
+  casters.push(...buildJungleDetails(scene, course, quality, bankY, rand));
 
   return {
     casters,

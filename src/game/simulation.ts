@@ -1,4 +1,4 @@
-import type { CourseRuntime } from '../levels/types.ts';
+import type { CourseRuntime, RotatingGate } from '../levels/types.ts';
 import { createFire, stepFire } from './fire.ts';
 import type { FireState } from './fire.ts';
 
@@ -10,7 +10,8 @@ export type GameInput = { aimX: number; aimZ: number; thrust: boolean; releaseId
 export type GameState = {
   phase: Phase; x: number; z: number; vx: number; vz: number;
   aimX: number; aimZ: number; radius: number; elapsed: number;
-  checkpoint: boolean; respawns: number; eventId: number; lastEvent: GameEvent;
+  fallTime: number | null;
+  checkpoint: boolean; respawnZ: number; respawns: number; eventId: number; lastEvent: GameEvent;
   fire: FireState;
   levelId: CourseRuntime['definition']['id'];
 };
@@ -18,8 +19,8 @@ export type GameState = {
 export function createGame(course: CourseRuntime): GameState {
   const { startZ, id } = course.definition;
   return { phase: 'ready', x: course.center(startZ), z: startZ, vx: 0, vz: 0,
-    aimX: 0, aimZ: 1, radius: 1.15, elapsed: 0, checkpoint: false,
-    respawns: 0, eventId: 0, lastEvent: 'none', fire: createFire(), levelId: id };
+    aimX: 0, aimZ: 1, radius: 1.15, elapsed: 0, fallTime: null, checkpoint: false,
+    respawnZ: course.definition.checkpointZ, respawns: 0, eventId: 0, lastEvent: 'none', fire: createFire(), levelId: id };
 }
 export function startGame(s: GameState, course: CourseRuntime) { Object.assign(s, createGame(course), { phase: 'playing' }); }
 export function pauseGame(s: GameState) { if (s.phase === 'playing') s.phase = 'paused'; }
@@ -30,8 +31,9 @@ function assertCourse(s: GameState, course: CourseRuntime) {
 }
 export function returnToCheckpoint(s: GameState, course: CourseRuntime) {
   assertCourse(s, course);
-  s.z = s.checkpoint ? course.definition.checkpointZ : course.definition.startZ;
+  s.z = s.checkpoint ? s.respawnZ : course.definition.startZ;
   s.x = course.center(s.z); s.vx = 0; s.vz = 0; s.aimX = 0; s.aimZ = 1;
+  s.fallTime = null;
   s.respawns++; emit(s, 'respawn');
 }
 
@@ -47,13 +49,12 @@ function circleBump(s: GameState, x: number, z: number, radius: number) {
   if (dot < 0) { s.vx -= 1.45 * dot * nx; s.vz -= 1.45 * dot * nz; }
   if (dot < -0.5) emit(s, 'bump');
 }
-function hitsGate(s: GameState, course: CourseRuntime): boolean {
-  const g = course.gateSegment(s.elapsed);
-  if (!g) return false;
-  const gateRadius = course.definition.gate!.radius;
+function hitsGate(s: GameState, gate: RotatingGate): boolean {
+  if (Math.abs(s.z - gate.z) > gate.halfLength + gate.radius + s.radius) return false;
+  const g = gate.segmentAt(s.elapsed);
   const dx = g.bx - g.ax, dz = g.bz - g.az;
   const t = Math.max(0, Math.min(1, ((s.x - g.ax) * dx + (s.z - g.az) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(s.x - (g.ax + t * dx), s.z - (g.az + t * dz)) < s.radius + gateRadius;
+  return Math.hypot(s.x - (g.ax + t * dx), s.z - (g.az + t * dz)) < s.radius + gate.radius;
 }
 
 export function stepGame(s: GameState, input: GameInput, dt: number, course: CourseRuntime) {
@@ -68,8 +69,14 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
   }
   for (let i = 0; i < steps; i++) {
     s.elapsed += h;
+    if (s.fallTime !== null) {
+      s.fallTime += h;
+      if (s.fallTime >= 0.65) { returnToCheckpoint(s, course); break; }
+      continue;
+    }
     stepFire(s.fire, input.thrust, h, input.releaseId);
     if (s.fire.burning) { s.vx += s.aimX * 6.8 * h; s.vz += s.aimZ * 6.8 * h; }
+    s.vx += course.windAt(s.z) * h;
     const drag = Math.exp(-0.52 * h);
     s.vx *= drag;
     const currentSpeed = course.definition.currentSpeed;
@@ -86,8 +93,19 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
       if (s.vx * side > 0) { if (Math.abs(s.vx) > 0.6) emit(s, 'bump'); s.vx *= -0.35; }
       s.vz *= 0.985;
     }
-    if (!s.checkpoint && s.z >= course.definition.checkpointZ) { s.checkpoint = true; emit(s, 'checkpoint'); }
-    if (hitsGate(s, course)) { returnToCheckpoint(s, course); break; }
+    // Let the rim overhang. The raft tips only when its center loses support.
+    if (s.x < course.waterEdge(-1, s.z) || s.x > course.waterEdge(1, s.z)) {
+      s.fallTime = 0;
+      s.vx = 0; s.vz = 0; s.fire.burning = false; s.fire.intensity = 0;
+      continue;
+    }
+    for (const z of course.checkpoints) {
+      if (s.z < z) break;
+      if (!s.checkpoint || z > s.respawnZ) {
+        s.checkpoint = true; s.respawnZ = z; emit(s, 'checkpoint');
+      }
+    }
+    if (course.gates.some(gate => hitsGate(s, gate))) { returnToCheckpoint(s, course); break; }
     if (s.z >= course.definition.finishZ) { s.phase = 'finished'; s.vx = 0; s.vz = 0; s.fire.burning = false; s.fire.intensity = 0; emit(s, 'finish'); break; }
   }
 }
