@@ -11,7 +11,7 @@ test('desert runtime reproduces its explicit course definition', () => {
   assert.ok(definition.finishZ - definition.startZ >= 4 * 60 * 7.2);
   assert.ok(definition.length > definition.finishZ);
   assert.equal(definition.currentSpeed, 0.65);
-  assert.equal(definition.gate?.z, 354);
+  assert.equal(definition.gate?.z, 144);
   for (const z of [4, 37, 105, 162, 218]) {
     const center = definition.centerWaves.reduce((sum, wave) => sum + wave.amplitude * Math.sin((z - definition.startZ) / wave.wavelength), 0);
     const halfWidth = definition.halfWidthBase + definition.halfWidthWave.amplitude * Math.sin(z / definition.halfWidthWave.wavelength);
@@ -21,7 +21,7 @@ test('desert runtime reproduces its explicit course definition', () => {
   for (const elapsed of [0, 1, 10]) {
     const actual = course.gateSegment(elapsed)!;
     const gate = definition.gate!;
-    const angle = elapsed * gate.angularSpeed;
+    const angle = (gate.phase ?? 0) + elapsed * gate.angularSpeed * (gate.reverse ? -1 : 1);
     const dx = Math.cos(angle) * gate.halfLength, dz = Math.sin(angle) * gate.halfLength, cx = course.center(gate.z) + (gate.offsetX ?? 0);
     assert.deepEqual(actual, { ax: cx - dx, az: gate.z - dz, bx: cx + dx, bz: gate.z + dz });
   }

@@ -5,7 +5,6 @@ import { Scene } from '@babylonjs/core/scene.js';
 import { createWorld } from '../src/scene/world.ts';
 import { qualitySettings } from '../src/scene/look.ts';
 import { WINTER_LEVEL } from '../src/levels/winter.ts';
-import { capFitsRock } from '../src/scene/common/obstacles.ts';
 
 function winterAt(quality: 'low' | 'high') {
   const engine = new NullEngine();
@@ -54,20 +53,33 @@ test('winter world builds snowy terrain, evergreen groves, and snow details only
     if (side > 0) assert.ok(bounds.minimumWorld.x > Math.max(...edges), `${drift.name} at z=${drift.position.z} overlaps right-side water`);
     else assert.ok(bounds.maximumWorld.x < Math.min(...edges), `${drift.name} at z=${drift.position.z} overlaps left-side water`);
   }
-  const caps = tagged.filter(mesh => mesh.name === 'snow cap');
-  assert.equal(caps.length, WINTER_LEVEL.course.rocks.length, 'each collision rock has a snow cap');
-  for (const cap of caps) {
-    const rockIndex = cap.metadata!.rockIndex as number;
-    const rock = WINTER_LEVEL.course.rocks[rockIndex];
-    const base = tagged.find(mesh => mesh.metadata?.role === 'obstacle' && mesh.metadata?.rockIndex === rockIndex)!;
-    cap.computeWorldMatrix(true); base.computeWorldMatrix(true);
-    const capBounds = cap.getBoundingInfo().boundingBox, rockBounds = base.getBoundingInfo().boundingBox;
-    assert.ok(capFitsRock(rock.radius, cap.position.x - rock.x, cap.position.z - rock.z, cap.scaling.x, cap.scaling.z), `snow cap footprint stays inside rock ${rockIndex}'s collision circle`);
-    assert.ok(capBounds.maximumWorld.y > rockBounds.maximumWorld.y, `snow cap ${rockIndex} rises visibly above its rock`);
+  const rocks = scene.transformNodes.filter(node => node.name === 'spiky-rock' && Number.isInteger(node.metadata?.rockIndex));
+  assert.equal(rocks.length, WINTER_LEVEL.course.rocks.length, 'each collision rock uses the imported spiky model');
+  for (const [index, rock] of WINTER_LEVEL.course.rocks.entries()) {
+    const root = rocks.find(node => node.metadata!.rockIndex === index)!;
+    for (const mesh of root.getChildMeshes(false).filter(child => child.metadata?.physical)) {
+      mesh.computeWorldMatrix(true);
+      const bounds = mesh.getBoundingInfo().boundingBox;
+      let maxRadius = 0;
+      for (const x of [bounds.minimumWorld.x, bounds.maximumWorld.x]) for (const z of [bounds.minimumWorld.z, bounds.maximumWorld.z]) {
+        maxRadius = Math.max(maxRadius, Math.hypot(x - rock.x, z - rock.z));
+      }
+      assert.ok(maxRadius <= rock.radius + 0.001, `${mesh.name} stays within rock ${index}'s collision radius`);
+    }
   }
-  assert.equal(capFitsRock(1, 0, 0, 3, 3), false, 'cap bounds check rejects a footprint larger than its collision radius');
+  const houses = scene.transformNodes.filter(node => node.name === 'house');
+  assert.ok(houses.length >= 5, 'winter shoreline village uses imported houses');
+  assert.ok(houses.every(house => house.getChildMeshes(false).some(mesh => mesh.name === 'house-window-glass')));
+  assert.ok(houses.every(house => house.getChildMeshes(false).some(mesh => mesh.name === 'house-smoke')));
+  assert.ok(houses.every(house => house.getChildMeshes(false).some(mesh => mesh.name === 'house-bulb')));
   assert.ok(world.casters.length > 0, 'winter builder returns shadow casters');
-  world.update(2.5, 2.5, 0);
+  const smoke = houses[0].getChildMeshes(false).find(mesh => mesh.name === 'house-smoke')!;
+  const smokeY = smoke.position.y;
+  world.update(2.5, 2.5, 0, WINTER_LEVEL.course.definition.startZ, 0.05);
+  const animatedSmokeY = smoke.position.y;
+  world.update(3, 3, 0, WINTER_LEVEL.course.definition.startZ, 0.05);
+  assert.notEqual(smoke.position.y, animatedSmokeY);
+  assert.notEqual(animatedSmokeY, smokeY);
   const gate = scene.meshes.find(mesh => mesh.metadata?.gate === true);
   assert.ok(gate && Number.isFinite(gate.rotation.y), 'shared gate animation receives finite elapsed time');
   scene.dispose(); engine.dispose();

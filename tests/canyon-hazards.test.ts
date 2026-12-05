@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, FIXED_STEP, pauseGame, resumeGame, startGame, stepGame } from '../src/game/simulation.ts';
+import { createCourse } from '../src/game/course.ts';
 import { DESERT_LEVEL, JUNGLE_LEVEL, WINTER_LEVEL } from '../src/levels/index.ts';
 
 const course = DESERT_LEVEL.course;
@@ -16,11 +17,12 @@ test('the first crosswind teaches steering on open water and the stronger wind b
   assert.ok(Math.abs(final.acceleration) > Math.abs(practice.acceleration));
   assert.equal(Math.sign(final.acceleration), lastGap.side);
   for (const fan of [practice, final]) {
-    const state = createGame(course);
-    startGame(state, course);
+    const windCourse = createCourse({ ...course.definition, rocks: [], gate: null, additionalGates: [], chasms: [], encounters: [] });
+    const state = createGame(windCourse);
+    startGame(state, windCourse);
     state.z = fan.z;
     state.x = course.center(fan.z) - Math.sign(fan.acceleration) * 4;
-    for (let frame = 0; frame < 60; frame++) stepGame(state, idle, FIXED_STEP, course);
+    for (let frame = 0; frame < 60; frame++) stepGame(state, idle, FIXED_STEP, windCourse);
     assert.ok(state.vx * Math.sign(fan.acceleration) > 0.5);
     assert.equal(course.windAt(fan.z - fan.halfSpan - 0.1), 0);
   }
@@ -88,7 +90,7 @@ test('the other courses retain full-width water and still air', () => {
 
 test('paired gates spin in opposite directions and the last opening needs timing', () => {
   const pairs = course.gates.filter((gate, i) => course.gates[i + 1]?.z === gate.z);
-  assert.equal(pairs.length, 6);
+  assert.equal(pairs.length, 7);
   const left = pairs.at(-1)!;
   const right = course.gates[course.gates.indexOf(left) + 1];
   assert.ok(left.x < course.center(left.z) && right.x > course.center(left.z));

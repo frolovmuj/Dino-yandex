@@ -7,6 +7,7 @@ import type { Scene } from '@babylonjs/core/scene.js';
 import type { CourseRuntime } from '../../levels/types.ts';
 import type { QualitySettings } from '../look.ts';
 import { createSantaModel } from '../santa-model.ts';
+import { createHouseModel } from '../house-model.ts';
 
 type Triple = [number, number, number];
 
@@ -62,14 +63,9 @@ export function buildWinterDetails(scene: Scene, course: CourseRuntime, quality:
     return tag(mesh, cast);
   };
 
-  const wood = [material('cabin spruce', '#80533f'), material('cabin honey pine', '#a96e48'), material('cabin berry red', '#a74743')];
-  const darkWood = material('cabin dark timber', '#493a37');
-  const roof = [material('cabin pine roof', '#244c58'), material('cabin plum roof', '#67465f'), material('cabin blue roof', '#426779')];
-  const snow = material('cabin snow', '#f4f8fa');
-  const glass = material('cabin warm window', '#ffbd62', true);
-  const iron = material('cabin stove iron', '#4d6067');
-  const glow = material('cabin stove glow', '#ff7b3e', true);
-  const smokeMaterial = material('cabin chimney smoke', '#c7d3d9', false, 0.4);
+  const darkWood = material('winter dark timber', '#493a37');
+  const snow = material('winter snow', '#f4f8fa');
+  const glow = material('winter warm glow', '#ff7b3e', true);
   const personCoats = [material('winter coat teal', '#3d9eaa'), material('winter coat coral', '#e06c57'), material('winter coat violet', '#8370bb'), material('winter coat gold', '#edaa4c')];
   const skin = material('winter character face', '#f2bd96');
   const scarf = material('winter scarf', '#f5e9d4');
@@ -78,47 +74,6 @@ export function buildWinterDetails(scene: Scene, course: CourseRuntime, quality:
   const sleighGold = material('sleigh golden runner', '#e4b95e');
   const reindeerBrown = material('reindeer chestnut', '#966446');
   const antler = material('reindeer antlers', '#d5b68c');
-
-  const makeCabin = (side: number, z: number, seed: number, fireplace: boolean) => {
-    const root = new TransformNode('winter cabin scene', scene);
-    const distance = 4.5 + rand(seed + 1) * 0.5;
-    const x = edge(side, z) + side * distance;
-    root.position.set(x, bankHeight(distance), z);
-    root.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
-    const hull = wood[Math.floor(rand(seed + 2) * wood.length)];
-    const roofMat = roof[Math.floor(rand(seed + 3) * roof.length)];
-    const style = Math.floor(rand(seed + 4) * 3);
-    const width = style === 1 ? 5.2 : 4.5, depth = style === 2 ? 5.1 : 4.2, wallHeight = style === 1 ? 2.8 : 2.5;
-    box(root, 'winter cabin log walls', hull, [0, wallHeight / 2, 0], [width, wallHeight, depth], true);
-    box(root, 'winter cabin snowy roof', roofMat, [0, wallHeight + 0.55, 0], [width + 0.9, 0.2, depth + 0.9], true);
-    box(root, 'winter cabin roof ridge', snow, [0, wallHeight + 0.72, 0], [0.34, 0.18, depth + 1.05], true);
-    box(root, 'winter cabin front gable', hull, [0, wallHeight + 0.75, depth / 2 - 0.06], [width * 0.74, 0.22, 0.15], false, 0.72);
-    box(root, 'winter cabin rear gable', hull, [0, wallHeight + 0.75, -depth / 2 + 0.06], [width * 0.74, 0.22, 0.15], false, -0.72);
-    box(root, 'winter cabin door', darkWood, [width * 0.28, 0.98, depth / 2 + 0.04], [0.75, 1.95, 0.12]);
-    ball(root, 'winter cabin door knob', sleighGold, [width * 0.28 - 0.22, 0.98, depth / 2 + 0.12], [0.11, 0.11, 0.11]);
-    for (const windowX of [-width * 0.26, width * 0.03]) {
-      box(root, 'winter cabin glowing window', glass, [windowX, 1.62, depth / 2 + 0.05], [0.56, 0.68, 0.09]);
-      box(root, 'winter cabin window crossbar', darkWood, [windowX, 1.62, depth / 2 + 0.11], [0.08, 0.68, 0.04]);
-      box(root, 'winter cabin window sill', darkWood, [windowX, 1.24, depth / 2 + 0.12], [0.7, 0.09, 0.06]);
-    }
-    const chimneyX = -width * 0.29;
-    const chimneyZ = depth * 0.18;
-    box(root, 'winter cabin stone chimney', iron, [chimneyX, wallHeight + 0.78, chimneyZ], [0.64, 1.5, 0.72], true);
-    box(root, 'winter cabin chimney snow cap', snow, [chimneyX, wallHeight + 1.56, chimneyZ], [0.9, 0.2, 0.95], true);
-    if (fireplace) {
-      const stoveFront = depth / 2 + 0.08;
-      box(root, 'winter cabin stove hearth', iron, [0.72, 0.62, stoveFront], [0.92, 1.12, 0.12]);
-      box(root, 'winter cabin stove fire', glow, [0.72, 0.61, stoveFront + 0.08], [0.48, 0.49, 0.04]);
-    }
-    // A drifting smoke ribbon is attached to the chimney, and only its soft puffs animate.
-    const smoke: AbstractMesh[] = [];
-    if (fireplace) for (let i = 0; i < 4; i++) {
-      const puff = ball(root, 'winter chimney smoke puff', smokeMaterial, [chimneyX + i * 0.11, wallHeight + 1.85 + i * 0.42, chimneyZ],
-        [0.28 + i * 0.08, 0.32 + i * 0.07, 0.28 + i * 0.08]);
-      smoke.push(puff);
-    }
-    return { root, smoke, chimneyX, wallHeight, side };
-  };
 
   const makePerson = (side: number, z: number, seed: number, waving: boolean) => {
     const root = new TransformNode('winter villager scene', scene);
@@ -142,18 +97,25 @@ export function buildWinterDetails(scene: Scene, course: CourseRuntime, quality:
     return { root, arm };
   };
 
-  const cabins: ReturnType<typeof makeCabin>[] = [];
+  const houses: ReturnType<typeof createHouseModel>[] = [];
   const firstCabinZ = clampCourseZ(Math.min(31, courseLength * 0.12));
   const cabinSpacing = Math.max(1, Math.min(47, courseLength * 0.18));
   const cabinCount = Math.max(1, Math.floor(Math.max(0, courseZMax - firstCabinZ) / cabinSpacing) + 1);
-  const fireplaceIndex = Math.min(1, cabinCount - 1);
   for (let index = 0; index < cabinCount; index++) {
     const seed = index * 97 + 700;
-    const nominalZ = firstCabinZ + index * cabinSpacing + (rand(seed) - 0.5) * 10;
-    const z = clampCourseZ(nominalZ);
-    const side = index % 2 ? 1 : -1;
-    const cabin = makeCabin(side, z, seed, index === fireplaceIndex || (cabinCount > 3 && index === cabinCount - 2));
-    cabins.push(cabin);
+    const z = clampCourseZ(firstCabinZ + index * cabinSpacing + (rand(seed) - 0.5) * 10);
+    const side = index % 2 ? 1 : -1, distance = 4.5 + rand(seed + 1) * 0.5;
+    const house = createHouseModel(scene, { tree: index % 2 === 0 });
+    house.object.position.set(edge(side, z) + side * distance, bankHeight(distance), z);
+    house.object.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
+    for (const mesh of house.object.getChildMeshes(false)) {
+      mesh.isPickable = false;
+      mesh.metadata = { ...(mesh.metadata ?? {}), biomeId: 'winter', role: 'decoration' };
+      if (!mesh.name.includes('smoke') && !mesh.name.includes('bulb') && mesh.material && !mesh.material.needAlphaBlending() && !mesh.material.needAlphaTesting()) {
+        mesh.receiveShadows = true; casters.push(mesh);
+      }
+    }
+    houses.push(house);
   }
 
   const people: ReturnType<typeof makePerson>[] = [];
@@ -163,7 +125,7 @@ export function buildWinterDetails(scene: Scene, course: CourseRuntime, quality:
     if (rand(seed + 1) > quality.detailDensity * 0.9) continue;
     const z = 25 + index * 29 + (rand(seed + 2) - 0.5) * 11;
     const side = index % 2 ? -1 : 1;
-    if (cabins.some(cabin => cabin.side === side && Math.abs(z - cabin.root.position.z) < 10)) continue;
+    if (houses.some(house => Math.sign(house.object.position.x - course.center(z)) === side && Math.abs(z - house.object.position.z) < 10)) continue;
     if (side > 0 && Math.abs(z - sleighCenter) < 24) continue;
     people.push(makePerson(side, z, seed, index % 3 !== 1));
   }
@@ -218,15 +180,10 @@ export function buildWinterDetails(scene: Scene, course: CourseRuntime, quality:
   return {
     casters,
     update(time: number, courseZ = course.definition.startZ) {
-      const animationDt = Math.min(0.05, Math.max(0, time - previousTime));
+      const animationDt = Math.max(0, time - previousTime);
       if (time < previousTime) sleighProgress = 0;
       previousTime = time;
-      for (const cabin of cabins) cabin.smoke.forEach((puff, index) => {
-        const phase = time * 0.8 + index * 1.7;
-        puff.position.x = cabin.chimneyX + Math.sin(phase) * 0.12 + index * 0.1;
-        puff.position.y = cabin.wallHeight + 1.8 + ((time * 0.7 + index * 0.24) % 1.2);
-        puff.scaling.setAll(0.48 + index * 0.065 + Math.sin(phase) * 0.04);
-      });
+      houses.forEach(house => house.update(animationDt));
       people.forEach(({ arm }, index) => { arm.rotation.z = Math.sin(time * 2 + index) * 0.22; });
       const passStart = clampCourseZ(sleighPassStart - 8);
       const passEnd = clampCourseZ(sleighPassEnd + 8);

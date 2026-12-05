@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, startGame, stepGame, returnToCheckpoint, MAX_SPEED } from '../src/game/simulation.ts';
+import { createGame, startGame, stepGame, returnToCheckpoint } from '../src/game/simulation.ts';
 import { DESERT_LEVEL, JUNGLE_LEVEL, WINTER_LEVEL, LEVELS } from '../src/levels/index.ts';
 
 const idle = { aimX: 0, aimZ: 1, thrust: false };
@@ -42,11 +42,12 @@ test('spawn, checkpoint, and finish use the supplied course', () => {
     startGame(state, course);
     const rock = course.rocks[0];
     state.x = rock.x;
-    state.z = rock.z - rock.radius - state.radius - 0.15;
-    state.vz = MAX_SPEED;
-    stepGame(state, idle, 0.075, course);
-    assert.ok(state.z <= rock.z - rock.radius - state.radius + 0.001, `${level.id} rock collision`);
-    assert.ok(state.vz < 0, `${level.id} rock reverses velocity`);
+    state.z = rock.z;
+    state.vx = 0; state.vz = 0;
+    stepGame(state, idle, 1 / 120, course);
+    assert.equal(state.crashTime, 0, `${level.id} rock starts crash`);
+    assert.equal(state.lastEvent, 'rock-hit', `${level.id} emits rock hit`);
+    assert.equal(state.vx, 0); assert.equal(state.vz, 0);
   }
 });
 

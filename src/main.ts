@@ -24,6 +24,7 @@ function runStatus(state: GameState, course: CourseRuntime, thrust: boolean, spe
   if (state.phase === 'ready') return 'Готов к приключению';
   if (state.phase === 'paused') return 'Небольшая передышка';
   if (state.phase === 'finished') return 'Финиш!';
+  if (state.crashTime !== null) return 'Дино лопнул о шипастый камень!';
   if (state.fallTime !== null) return 'Плот падает!';
   if (state.fire.phase === 'penalty') return 'Перегрев — ждём пепел';
   const wind = course.windAt(state.z);
@@ -160,6 +161,7 @@ async function boot() {
         while (accumulator >= FIXED_STEP) {
           const oldRespawns = state.respawns, oldEvent = state.eventId;
           const wasFalling = state.fallTime !== null;
+          const wasCrashing = state.crashTime !== null;
           const oldFirePhase = state.fire.phase, oldAsh = state.fire.ashId;
           stepGame(state, controls, FIXED_STEP, level.course); accumulator -= FIXED_STEP;
           if (oldFirePhase !== 'penalty' && state.fire.phase === 'penalty') { toast('Перегрев! Секунда передышки — сейчас будет пепел.'); audio.effect('overheat'); }
@@ -167,9 +169,12 @@ async function boot() {
           if (state.eventId !== oldEvent && state.lastEvent === 'checkpoint') {
             toast('Флаг пройден! При падении плот вернётся сюда.'); audio.effect('checkpoint'); syncPhase();
           }
+          if (state.eventId !== oldEvent && state.lastEvent === 'rock-hit') {
+            toast('Острые камни взрывают дино!'); audio.effect('bump');
+          }
           if (oldRespawns !== state.respawns) {
             input.clear(true); accumulator = 0; audio.effect('respawn');
-            const cause = wasFalling ? 'Плот сорвался в пропасть.' : 'Плот задел крутилку.';
+            const cause = wasFalling ? 'Плот сорвался в пропасть.' : wasCrashing ? 'Дино взорвался о шипастый камень.' : 'Плот задел крутилку.';
             toast(cause + (state.checkpoint ? ' Возврат к флагу.' : ' Возврат к старту.')); break;
           }
           if (state.eventId !== oldEvent && state.lastEvent === 'bump' && now > bumpCooldown) { audio.effect('bump'); bumpCooldown = now + 250; }

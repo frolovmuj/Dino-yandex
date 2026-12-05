@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, startGame, pauseGame, resumeGame, returnToCheckpoint, stepGame, MAX_SPEED } from '../src/game/simulation.ts';
+import { createGame, startGame, pauseGame, resumeGame, returnToCheckpoint, stepGame, MAX_SPEED, ROCK_CRASH_DURATION } from '../src/game/simulation.ts';
 import { DESERT_LEVEL } from '../src/levels/index.ts';
 const course = DESERT_LEVEL.course;
 const { FINISH_Z, CHECKPOINT_Z, GATE_Z } = { FINISH_Z: course.definition.finishZ, CHECKPOINT_Z: course.definition.checkpointZ, GATE_Z: course.definition.gate!.z };
@@ -68,11 +68,27 @@ test('rotating hazard returns to reached checkpoint and stops the raft', () => {
   assert.equal(s.lastEvent, 'respawn'); assert.equal(s.z, CHECKPOINT_Z);
   assert.equal(s.vx, 0); assert.equal(s.vz, 0); assert.equal(s.respawns, 1);
 });
-test('fast approach to a rock is resolved without passing through it', () => {
+test('overlapping a rock, even at zero speed, starts one frozen crash and stops fire', () => {
   const s = createGame(course); startGame(s, course); const rock = ROCKS[0];
-  s.x = rock.x; s.z = rock.z - rock.radius - s.radius - 0.15; s.vz = MAX_SPEED;
-  stepGame(s, input(), 0.075, course);
-  assert.ok(s.z <= rock.z - rock.radius - s.radius + 0.001); assert.ok(s.vz < 0);
+  s.x = rock.x; s.z = rock.z; s.vz = 0; s.fire.burning = true; s.fire.intensity = 1;
+  stepGame(s, input(), 1 / 120, course);
+  assert.equal(s.crashTime, 0); assert.equal(s.lastEvent, 'rock-hit');
+  assert.equal(s.vx, 0); assert.equal(s.vz, 0); assert.equal(s.fire.burning, false); assert.equal(s.fire.intensity, 0);
+  const position = [s.x, s.z], fire = structuredClone(s.fire);
+  advance(s, 0.5);
+  assert.deepEqual([s.x, s.z], position); assert.deepEqual(s.fire, fire);
+  assert.equal(s.lastEvent, 'rock-hit');
+});
+test('rock crash pauses with the game and returns to checkpoint after its full duration', () => {
+  const s = createGame(course); startGame(s, course); const rock = ROCKS[0];
+  s.checkpoint = true; s.x = rock.x; s.z = rock.z;
+  stepGame(s, input(), 1 / 120, course); assert.equal(s.crashTime, 0);
+  advance(s, 0.5); pauseGame(s); const paused = structuredClone(s);
+  advance(s, 1); assert.deepEqual(s, paused);
+  resumeGame(s);
+  for (let i = 0; i < Math.ceil(ROCK_CRASH_DURATION * 120) && s.respawns === 0; i++) stepGame(s, input(), 1 / 120, course);
+  assert.equal(s.crashTime, null); assert.equal(s.z, CHECKPOINT_Z); assert.equal(s.lastEvent, 'respawn');
+  assert.equal(s.respawns, 1); assert.equal(s.vx, 0); assert.equal(s.vz, 0);
 });
 test('zero and invalid aim preserve last valid direction', () => {
   const s = createGame(course); startGame(s, course); stepGame(s, input(1, 0, false), 1 / 120, course);

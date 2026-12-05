@@ -53,6 +53,7 @@ export function createDinosaur(scene: Scene) {
   let rotation = Math.PI, previousElapsed = 0;
   return {
     root: raft,
+    rider,
     update(state: GameState, thrust: boolean, dt: number, time: number) {
       const { x, z, aimX, aimZ } = state;
       const speed = Math.hypot(state.vx, state.vz);

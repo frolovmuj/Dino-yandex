@@ -25,6 +25,7 @@ import type { BiomeLook } from './biomes/types.ts';
 import { getBiome } from './biomes/registry.ts';
 import { createWorld } from './world.ts';
 import { createDinosaur } from './dinosaur.ts';
+import { createPopEffect } from './pop-effect.ts';
 
 export type LevelSceneHandle = Readonly<{
   scene: Scene;
@@ -57,6 +58,7 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
   shadows.filteringQuality = quality.shadowMapSize >= 2048 ? ShadowGenerator.QUALITY_HIGH : ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = look.shadowBias; shadows.normalBias = look.shadowNormalBias; shadows.setDarkness(look.shadowDarkness);
   const world = createWorld(scene, level, quality), character = createDinosaur(scene);
+  const pop = createPopEffect(scene);
   for (const [name, emission] of Object.entries(look.fireEmission)) {
     const material = scene.getMaterialByName(name);
     if (material instanceof StandardMaterial) material.emissiveColor.scaleInPlace(emission);
@@ -85,6 +87,7 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
   pipeline.bloomThreshold = look.bloomThreshold; pipeline.bloomWeight = look.bloomWeight;
   pipeline.bloomKernel = look.bloomKernel; pipeline.bloomScale = look.bloomScale;
   let time = 0, lastX = 0, lastZ = course.definition.startZ, firstFrame = true, disposed = false;
+  let wasCrashing = false, crashCharacterTime = 0;
   const waterPlane = new Plane(0, 1, 0, 0);
   const setStartCamera = () => {
     camera.position.set(0, 18, course.definition.startZ - 14);
@@ -104,8 +107,17 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
       camera.fov = portrait ? 0.6 : 0.78; camera.position.set(lastX + (portrait ? 0 : 3.1), 18, lastZ - 14);
       camera.setTarget(new Vector3(lastX, 0, lastZ + (portrait ? 5 : 6)));
       sun.position.set(lastX - sunDir.x * 55, -sunDir.y * 55, lastZ + 10 - sunDir.z * 55);
-      character.update(state, thrust, animationDt, time);
-      world.update(time, state.elapsed, state.checkpoint ? state.respawnZ : course.definition.startZ, state.z);
+      if (state.crashTime !== null && !wasCrashing) {
+        wasCrashing = true; crashCharacterTime = time; pop.start(character.rider);
+      } else if (state.crashTime === null && wasCrashing) {
+        wasCrashing = false; pop.reset();
+      }
+      character.update(state, thrust && !wasCrashing, wasCrashing ? 0 : animationDt, wasCrashing ? crashCharacterTime : time);
+      if (wasCrashing) {
+        let remaining = animationDt;
+        while (remaining > 0) { const step = Math.min(0.05, remaining); pop.update(step); remaining -= step; }
+      }
+      world.update(time, state.elapsed, state.checkpoint ? state.respawnZ : course.definition.startZ, state.z, animationDt);
       scene.render();
     },
     aimAt(clientX, clientY) {
@@ -115,7 +127,7 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
       const point = ray.origin.add(ray.direction.scale(distance));
       return { x: point.x - character.root.position.x, z: point.z - character.root.position.z };
     },
-    resetRun() { time = 0; lastX = 0; lastZ = course.definition.startZ; firstFrame = true; setStartCamera(); },
+    resetRun() { time = 0; lastX = 0; lastZ = course.definition.startZ; firstFrame = true; wasCrashing = false; pop.reset(); setStartCamera(); },
     ready() { return scene.whenReadyAsync(); },
     dispose() { if (disposed) return; disposed = true; scene.dispose(); },
   };

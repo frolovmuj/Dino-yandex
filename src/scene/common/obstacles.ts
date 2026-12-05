@@ -1,25 +1,14 @@
-import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { Scene } from '@babylonjs/core/scene.js';
+import { createSpikyRockModel } from '../spiky-rock-model.ts';
 import { createCoralBarrier } from '../canyon-details.ts';
 import type { CourseRuntime, BiomeId } from '../../levels/types.ts';
-import { DESERT_LOOK } from '../biomes/desert-look.ts';
-import { createRiverRockPlace } from './rock-mesh.ts';
 import { createBlowers } from './blowers.ts';
-
-export function capFitsRock(radius: number, offsetX: number, offsetZ: number, width: number, depth: number): boolean {
-  return Number.isFinite(radius) && radius > 0
-    && [offsetX, offsetZ, width, depth].every(Number.isFinite)
-    && width > 0 && depth > 0
-    && Math.hypot(offsetX, offsetZ) + Math.hypot(width / 2, depth / 2) <= radius;
-}
 
 export function createObstacles(scene: Scene, course: CourseRuntime, biomeId: BiomeId) {
   const casters: AbstractMesh[] = [];
-  const colors = biomeId === 'desert' ? DESERT_LOOK.rockColors : ['#8fa8b4', '#7896a8', '#9aabb7'];
-  const accentColor = biomeId === 'desert' ? DESERT_LOOK.rockMoss : biomeId === 'winter' ? '#f5fbff' : '#98b96a';
   const materials = new Map<string, StandardMaterial>();
   const mat = (color: string) => {
     let material = materials.get(color);
@@ -31,30 +20,32 @@ export function createObstacles(scene: Scene, course: CourseRuntime, biomeId: Bi
     }
     return material;
   };
-  const rockPlace = colors.map(color => createRiverRockPlace(scene, mat(color), mesh => {
-    mesh.metadata = { biomeId, role: 'obstacle' }; casters.push(mesh);
-  }));
-  const rockAccentPlace = (x: number, y: number, z: number, scaling: [number, number, number], rotation: number, rockIndex: number) => {
-    const mesh = MeshBuilder.CreateSphere(biomeId === 'winter' ? 'snow cap' : 'rock moss', { diameter: 1, segments: 5 }, scene);
-    mesh.position.set(x, y, z); mesh.scaling.set(...scaling); mesh.rotation.y = rotation; mesh.material = mat(accentColor);
-    mesh.metadata = { biomeId, role: 'decoration', rockIndex };
-    return mesh;
-  };
+  const rockModels: { model: ReturnType<typeof createSpikyRockModel>; z: number }[] = [];
   course.rocks.forEach((rock, index) => {
-    const r = rock.radius, a = index * 1.4;
-    const main = rockPlace[index % rockPlace.length](rock.x, r * 0.2, rock.z, [r * 2, r * 1.5, r * 1.9], a);
-    main.metadata = { biomeId, role: 'obstacle', rockIndex: index };
-    const accentScaling: [number, number, number] = biomeId === 'winter' ? [r * 0.7, r * 0.14, r * 0.7] : [r * 0.65, 0.12, r * 0.55];
-    const accentX = rock.x - 0.1;
-    if (biomeId === 'winter' && !capFitsRock(r, accentX - rock.x, 0, accentScaling[0], accentScaling[2])) {
-      throw new Error(`Snow cap exceeds collision radius for rock ${index}`);
+    const model = createSpikyRockModel(scene, { spikes: 10 });
+    const object = model.object;
+    object.position.set(rock.x, 0, rock.z); object.rotation.y = Math.PI;
+    object.computeWorldMatrix(true);
+    let extent = 0;
+    for (const mesh of object.getChildMeshes(false)) {
+      if (mesh.name === 'spiky-shadow') {
+        mesh.metadata = { biomeId, role: 'decoration', rockIndex: index };
+        continue;
+      }
+      mesh.computeWorldMatrix(true);
+      const bounds = mesh.getBoundingInfo().boundingBox;
+      for (const x of [bounds.minimumWorld.x, bounds.maximumWorld.x]) for (const z of [bounds.minimumWorld.z, bounds.maximumWorld.z]) {
+        extent = Math.max(extent, Math.hypot(x - rock.x, z - rock.z));
+      }
+      mesh.metadata = { biomeId, role: 'obstacle', rockIndex: index, physical: true };
+      mesh.receiveShadows = true;
+      casters.push(mesh);
     }
-    rockAccentPlace(accentX, biomeId === 'winter' ? r * 1.08 : r * 0.68, rock.z, accentScaling, a, index);
-    for (let k = 0; k < 2; k++) {
-      const t = a + k * 2.4 + 1, s = r * (0.2 + 0.04 * k);
-      const companion = rockPlace[(index + k + 1) % rockPlace.length](rock.x + Math.cos(t) * r * 0.68, s * 0.2, rock.z + Math.sin(t) * r * 0.68, [s * 2, s * 1.4, s * 1.8], t);
-      companion.metadata = { biomeId, role: 'decoration', rockIndex: index };
-    }
+    if (!(extent > 0)) throw new Error(`Spiky rock ${index} has no measurable physical bounds`);
+    // Leave a 12% margin for spike breathing and the body's slight rotational sway.
+    object.scaling.setAll(rock.radius * 0.88 / extent);
+    object.metadata = { biomeId, role: 'obstacle', rockIndex: index };
+    rockModels.push({ model, z: rock.z });
   });
   const updateBlowers = createBlowers(scene, course, mat, casters);
   const gates = course.gates.map(gate => {
@@ -69,8 +60,14 @@ export function createObstacles(scene: Scene, course: CourseRuntime, biomeId: Bi
   });
   return {
     casters,
-    update(elapsed: number) {
+    update(elapsed: number, dt = 0, courseZ = course.definition.startZ) {
       updateBlowers(elapsed);
+      const steps = Math.max(1, Math.ceil(Math.min(0.075, Math.max(0, dt)) / 0.05));
+      const h = Math.min(0.075, Math.max(0, dt)) / steps;
+      for (const { model, z } of rockModels) {
+        if (Math.abs(z - courseZ) > 55 || h === 0) continue;
+        for (let i = 0; i < steps; i++) model.update(h);
+      }
       for (const { gate, root } of gates) root.rotation.y = -gate.angleAt(elapsed);
     },
   };

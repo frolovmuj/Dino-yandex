@@ -3,14 +3,15 @@ import { createFire, stepFire } from './fire.ts';
 import type { FireState } from './fire.ts';
 
 export const MAX_SPEED = 7.2;
+export const ROCK_CRASH_DURATION = 2;
 export const FIXED_STEP = 1 / 120;
 export type Phase = 'ready' | 'playing' | 'paused' | 'finished';
-export type GameEvent = 'none' | 'bump' | 'checkpoint' | 'respawn' | 'finish';
+export type GameEvent = 'none' | 'bump' | 'rock-hit' | 'checkpoint' | 'respawn' | 'finish';
 export type GameInput = { aimX: number; aimZ: number; thrust: boolean; releaseId?: number };
 export type GameState = {
   phase: Phase; x: number; z: number; vx: number; vz: number;
   aimX: number; aimZ: number; radius: number; elapsed: number;
-  fallTime: number | null;
+  fallTime: number | null; crashTime: number | null;
   checkpoint: boolean; respawnZ: number; respawns: number; eventId: number; lastEvent: GameEvent;
   fire: FireState;
   levelId: CourseRuntime['definition']['id'];
@@ -19,7 +20,7 @@ export type GameState = {
 export function createGame(course: CourseRuntime): GameState {
   const { startZ, id } = course.definition;
   return { phase: 'ready', x: course.center(startZ), z: startZ, vx: 0, vz: 0,
-    aimX: 0, aimZ: 1, radius: 1.15, elapsed: 0, fallTime: null, checkpoint: false,
+    aimX: 0, aimZ: 1, radius: 1.15, elapsed: 0, fallTime: null, crashTime: null, checkpoint: false,
     respawnZ: course.definition.checkpointZ, respawns: 0, eventId: 0, lastEvent: 'none', fire: createFire(), levelId: id };
 }
 export function startGame(s: GameState, course: CourseRuntime) { Object.assign(s, createGame(course), { phase: 'playing' }); }
@@ -34,21 +35,11 @@ export function returnToCheckpoint(s: GameState, course: CourseRuntime) {
   s.z = s.checkpoint ? s.respawnZ : course.definition.startZ;
   s.x = course.center(s.z); s.vx = 0; s.vz = 0; s.aimX = 0; s.aimZ = 1;
   s.fallTime = null;
+  s.crashTime = null;
+  s.fire.burning = false; s.fire.intensity = 0;
   s.respawns++; emit(s, 'respawn');
 }
 
-function circleBump(s: GameState, x: number, z: number, radius: number) {
-  let dx = s.x - x, dz = s.z - z;
-  let dist = Math.hypot(dx, dz);
-  const limit = s.radius + radius;
-  if (dist >= limit) return;
-  if (dist < 0.00001) { dx = 1; dz = 0; dist = 1; }
-  const nx = dx / dist, nz = dz / dist;
-  s.x = x + nx * limit; s.z = z + nz * limit;
-  const dot = s.vx * nx + s.vz * nz;
-  if (dot < 0) { s.vx -= 1.45 * dot * nx; s.vz -= 1.45 * dot * nz; }
-  if (dot < -0.5) emit(s, 'bump');
-}
 function hitsGate(s: GameState, gate: RotatingGate): boolean {
   if (Math.abs(s.z - gate.z) > gate.halfLength + gate.radius + s.radius) return false;
   const g = gate.segmentAt(s.elapsed);
@@ -69,6 +60,11 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
   }
   for (let i = 0; i < steps; i++) {
     s.elapsed += h;
+    if (s.crashTime !== null) {
+      s.crashTime += h;
+      if (s.crashTime >= ROCK_CRASH_DURATION) { returnToCheckpoint(s, course); break; }
+      continue;
+    }
     if (s.fallTime !== null) {
       s.fallTime += h;
       if (s.fallTime >= 0.65) { returnToCheckpoint(s, course); break; }
@@ -85,7 +81,16 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
     if (speed > MAX_SPEED) { s.vx *= MAX_SPEED / speed; s.vz *= MAX_SPEED / speed; }
     s.x += s.vx * h; s.z += s.vz * h;
     if (s.z < 0) { s.z = 0; s.vz = Math.abs(s.vz) * 0.3; }
-    for (const rock of course.rocks) circleBump(s, rock.x, rock.z, rock.radius);
+    let hitRock = false;
+    for (const rock of course.rocks) {
+      if (Math.hypot(s.x - rock.x, s.z - rock.z) < s.radius + rock.radius) { hitRock = true; break; }
+    }
+    if (hitRock) {
+      s.crashTime = 0; s.vx = 0; s.vz = 0;
+      s.fire.burning = false; s.fire.intensity = 0;
+      emit(s, 'rock-hit');
+      continue;
+    }
     const center = course.center(s.z), width = course.halfWidth(s.z) - s.radius;
     if (s.x < center - width || s.x > center + width) {
       const side = s.x > center ? 1 : -1;
