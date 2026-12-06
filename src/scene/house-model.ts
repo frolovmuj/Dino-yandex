@@ -84,7 +84,7 @@ export function createHouseModel(scene: Scene, { tree = true } = {}) {
     const x = -2.2 + i * 0.44, color = palette[i % 4];
     const key = `house bulb ${i % 4}`;
     let mat = materialCache.get(key);
-    if (!mat) { mat = new StandardMaterial(key, scene); mat.disableLighting = true; mat.diffuseColor = Color3.Black(); mat.emissiveColor = color; materialCache.set(key, mat); }
+    if (!mat) { mat = new StandardMaterial(key, scene); mat.disableLighting = true; mat.diffuseColor = Color3.Black(); mat.emissiveColor.copyFrom(color); materialCache.set(key, mat); }
     ball('house-bulb', mat, [x, 2.55 - 0.18 * (1 - (x / 2.2) ** 2), 2.4], [0.1, 0.1, 0.1]);
     return { mat, color };
   });
@@ -109,7 +109,7 @@ export function createHouseModel(scene: Scene, { tree = true } = {}) {
     object,
     update(dt: number) {
       dt = Math.max(0, dt); t += dt;
-      bulbs.forEach((b, i) => { b.mat.emissiveColor = b.color.scale(0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3 + (i % 4) * 1.7))); }); // twinkle
+      bulbs.forEach((b, i) => { b.color.scaleToRef(0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3 + (i % 4) * 1.7)), b.mat.emissiveColor); }); // twinkle
       const f = 0.92 + Math.sin(t * 5) * 0.03 + Math.sin(t * 13) * 0.02; glass.emissiveColor.copyFromFloats(0.95 * f, 0.7 * f, 0.28 * f);
       puffs.forEach((p, i) => {
         const age = (t * 0.35 + i / puffs.length) % 1;

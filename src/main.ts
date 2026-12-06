@@ -1,9 +1,9 @@
 import './design-tokens.css';
 import './style.css';
 import { pauseGame, resumeGame, returnToCheckpoint, stepGame, FIXED_STEP } from './game/simulation';
-import type { GameState } from './game/simulation';
+import { createRenderState } from './game/render-state';
 import { DESERT_LEVEL } from './levels';
-import type { CourseRuntime, LevelId } from './levels/types';
+import type { LevelId } from './levels/types';
 import { createView } from './scene/view';
 import { createInput } from './input';
 import { createAudio } from './audio';
@@ -11,28 +11,9 @@ import { createSession } from './game/session';
 import { loadProgress, saveProgress } from './game/progress-storage';
 import type { CampaignProgress } from './game/campaign';
 import { mountLevelPicker, renderLevelHud } from './ui/levels';
-import { FIRE_SECONDS, COOLING_SECONDS } from './game/fire';
+import { createHud, formatTime } from './ui/hud';
 
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const formatTime = (seconds: number) => {
-  const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const whole = Math.floor(seconds % 60).toString().padStart(2, '0');
-  return `${minutes}:${whole}.${Math.floor((seconds % 1) * 10)}`;
-};
-
-function runStatus(state: GameState, course: CourseRuntime, thrust: boolean, speed: number) {
-  if (state.phase === 'ready') return 'Готов к приключению';
-  if (state.phase === 'paused') return 'Небольшая передышка';
-  if (state.phase === 'finished') return 'Финиш!';
-  if (state.crashTime !== null) return 'Дино лопнул о шипастый камень!';
-  if (state.fallTime !== null) return 'Плот падает!';
-  if (state.fire.phase === 'penalty') return 'Перегрев — ждём пепел';
-  const wind = course.windAt(state.z);
-  if (Math.abs(wind) > 0.1) return wind > 0 ? 'Ветер сносит вправо →' : '← Ветер сносит влево';
-  if (thrust) return 'Огненный дино-вперёд!';
-  if (speed <= course.definition.currentSpeed + 0.15 && state.vz > 0) return 'Течение несёт плот';
-  return speed > 0.5 ? 'Плывём по инерции' : 'Выдохни немного огня';
-}
 
 async function boot() {
   try {
@@ -41,6 +22,7 @@ async function boot() {
     try { storage = window.localStorage; } catch { /* Private browsing may deny storage access. */ }
     const progress = loadProgress(storage);
     const view = createView(canvas, DESERT_LEVEL), input = createInput(canvas, view.aimAt), audio = createAudio();
+    const hud = createHud(), renderState = createRenderState();
     let accumulator = 0, lastFrame = performance.now(), toastUntil = 0, bumpCooldown = 0;
     let bootReady = false;
     const toast = (message: string) => {
@@ -49,6 +31,7 @@ async function boot() {
       toastUntil = performance.now() + 3000;
     };
     const resetTransientState = () => {
+      renderState.reset();
       input.clear(true); audio.suspend(); accumulator = 0; lastFrame = performance.now(); toastUntil = 0; bumpCooldown = 0;
       element('toast').classList.remove('visible'); view.resetRun();
     };
@@ -58,6 +41,12 @@ async function boot() {
       persist: (next: CampaignProgress) => saveProgress(storage, next),
       reportError: toast,
     });
+    if (import.meta.env.DEV) {
+      (window as unknown as Record<string, unknown>).__dinoDebug = {
+        get session() { return session; },
+        get view() { return view; },
+      };
+    }
     // Test-only browser checks inject this binding into a routed Vite response.
     const picker = mountLevelPicker(element('level-picker'), id => { void selectLevel(id); });
     const loading = element('loading');
@@ -95,10 +84,10 @@ async function boot() {
     }
     function pause() {
       const state = session.state;
-      input.clear(); pauseGame(state); accumulator = 0; audio.suspend(); syncPhase();
+      renderState.reset(); input.clear(); pauseGame(state); accumulator = 0; audio.suspend(); syncPhase();
     }
     function resume() {
-      audio.unlock(); input.clear(); resumeGame(session.state); accumulator = 0; lastFrame = performance.now(); syncPhase();
+      renderState.reset(); audio.unlock(); input.clear(); resumeGame(session.state); accumulator = 0; lastFrame = performance.now(); syncPhase();
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }
     function returnToMenu() {
@@ -131,7 +120,7 @@ async function boot() {
     element('respawn').addEventListener('click', () => {
       const state = session.state, level = session.level;
       if (state.phase !== 'playing' || session.loading) return;
-      input.clear(true); returnToCheckpoint(state, level.course); accumulator = 0; audio.effect('respawn');
+      renderState.reset(); input.clear(true); returnToCheckpoint(state, level.course); accumulator = 0; audio.effect('respawn');
       toast(state.checkpoint ? 'Снова у контрольной точки. Попробуем ещё!' : 'Плот вернулся к старту.');
     });
     element('mute').addEventListener('click', () => {
@@ -163,6 +152,7 @@ async function boot() {
           const wasFalling = state.fallTime !== null;
           const wasCrashing = state.crashTime !== null;
           const oldFirePhase = state.fire.phase, oldAsh = state.fire.ashId;
+          renderState.capture(state);
           stepGame(state, controls, FIXED_STEP, level.course); accumulator -= FIXED_STEP;
           if (oldFirePhase !== 'penalty' && state.fire.phase === 'penalty') { toast('Перегрев! Секунда передышки — сейчас будет пепел.'); audio.effect('overheat'); }
           if (state.fire.ashId !== oldAsh) { toast('Апчхи! Штраф окончен — огонь восстанавливается.'); audio.effect('ash'); }
@@ -183,26 +173,10 @@ async function boot() {
           }
         }
       } else accumulator = 0;
-      const actualThrust = !session.loading && state.phase === 'playing' && input.read().thrust && state.fire.burning;
-      const velocity = Math.hypot(state.vx, state.vz);
+      const actualThrust = !session.loading && state.phase === 'playing' && controls.thrust && state.fire.burning;
       audio.update(actualThrust, state.fire.intensity);
-      view.render(state, actualThrust, dt);
-      element('timer').textContent = formatTime(state.elapsed);
-      element('speed').innerHTML = `${velocity.toFixed(1)} <small>м/с</small>`;
-      element('status').textContent = runStatus(state, level.course, actualThrust, velocity);
-      const heat = Math.round(state.fire.heat * 100);
-      const mode = state.fire.phase === 'ready' ? actualThrust ? 'burning' : heat > 0 ? 'cooling' : 'ready' : state.fire.phase;
-      element('fire-panel').dataset.mode = mode;
-      element('fire-fill').style.transform = `scaleX(${state.fire.heat})`;
-      element('fire-meter').setAttribute('aria-valuenow', String(heat));
-      element('fire-value').textContent = `${heat}%`;
-      element('fire-label').textContent = state.fire.phase === 'penalty' ? 'ПЕРЕГРЕВ' : 'ЖАР ДИНО';
-      element('fire-state').textContent = state.fire.phase === 'penalty' ? `Пепел через ${state.fire.penaltyRemaining.toFixed(1)} с` : state.fire.releaseRequired ? 'Отпусти и нажми огонь снова' : !actualThrust && heat > 0 ? `Восстановится за ${(state.fire.heat * COOLING_SECONDS).toFixed(1)} с · огонь доступен` : `Запас огня · ${((1 - state.fire.heat) * FIRE_SECONDS).toFixed(1)} с`;
-      element('thrust').classList.toggle('locked', state.fire.phase !== 'ready');
-      element('thrust').setAttribute('aria-disabled', String(state.fire.phase !== 'ready'));
-      const { startZ, finishZ } = level.course.definition;
-      const progressNow = Math.max(0, Math.min(100, (state.z - startZ) / (finishZ - startZ) * 100));
-      element('route-fill').style.width = `${progressNow}%`; element('route-dino').style.left = `${progressNow}%`;
+      view.render(renderState.sample(state, accumulator), actualThrust, dt);
+      hud.update(state, level.course, now);
       if (toastUntil && now > toastUntil) { element('toast').classList.remove('visible'); toastUntil = 0; }
       requestAnimationFrame(frame);
     }

@@ -138,6 +138,7 @@ npm run check:environment
 npm run check:lighting
 npm run check:physics-route
 npm run check:fire
+npm run check:performance
 node scripts/level-view-check.mjs
 ```
 
@@ -165,6 +166,11 @@ LEVEL_ID=winter QUALITY=high FORMAT=desktop NO_HDR=1 npm run check:environment
 ```
 
 `level-view-check` проверяет 20 циклов смены обеих карт в одном view. `check:physics-route` проходит трассы через `stepGame` обычными командами управления, без прямой записи позиции: это проверка симуляции, а не ручного ввода.
+
+`check:performance` сравнивает время рендера в четырёх точках обеих трасс.
+Для попиксельной проверки отбора видимых объектов запусти
+`CHECK_VISIBILITY=1 npm run check:performance`. Подробности и замеры —
+в [docs/performance.md](docs/performance.md).
 
 Снимки и отчёты сохраняются в игнорируемой папке `artifacts/`, проверки двух трасс — в `artifacts/two-levels/`.
 

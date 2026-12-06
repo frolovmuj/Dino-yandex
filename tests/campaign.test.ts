@@ -1,74 +1,61 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  createProgress,
-  isUnlocked,
-  nextLevelId,
-  parseProgress,
-  recordFinish,
-} from '../src/game/campaign.ts';
+import { createProgress, isUnlocked, nextLevelId, parseProgress, recordFinish } from '../src/game/campaign.ts';
 
-test('campaign unlocks only after finish', () => {
+test('both known routes are unlocked from a fresh campaign and completion is preserved', () => {
   const initial = createProgress();
+  assert.deepEqual(Object.keys(initial.levels), ['desert', 'winter']);
   assert.equal(isUnlocked(initial, 'desert'), true);
-  assert.equal(isUnlocked(initial, 'jungle'), false);
-  assert.equal(isUnlocked(initial, 'winter'), false);
-
+  assert.equal(isUnlocked(initial, 'winter'), true);
+  assert.equal(isUnlocked(initial, 'unknown'), false);
   const afterDesert = recordFinish(initial, 'desert', 90);
-  assert.equal(isUnlocked(afterDesert, 'jungle'), true);
-  assert.equal(isUnlocked(afterDesert, 'winter'), false);
-
-  const afterJungle = recordFinish(afterDesert, 'jungle', 80);
-  assert.equal(isUnlocked(afterJungle, 'winter'), true);
+  assert.equal(isUnlocked(afterDesert, 'winter'), true);
+  assert.equal(nextLevelId('desert'), 'winter');
+  assert.equal(nextLevelId('winter'), null);
+  const winterOnly = recordFinish(initial, 'winter', 10);
+  assert.equal(winterOnly.levels.winter.completed, true);
+  assert.equal(winterOnly.levels.desert.completed, false);
+  const complete = recordFinish(afterDesert, 'winter', 480);
+  assert.equal(complete.levels.winter.completed, true);
+  assert.equal(isUnlocked(complete, 'winter'), true);
 });
 
-test('results preserve best valid time', () => {
-  const initial = createProgress();
-  const afterFirst = recordFinish(initial, 'desert', 90);
+test('results keep the best valid time without mutating previous progress', () => {
+  const initial = createProgress(), afterFirst = recordFinish(initial, 'desert', 90);
   const afterSlower = recordFinish(afterFirst, 'desert', 100);
   const afterFaster = recordFinish(afterSlower, 'desert', 80);
-
   assert.equal(afterFaster.levels.desert.bestTime, 80);
   assert.deepEqual(initial, createProgress());
-  assert.deepEqual(afterSlower.levels.desert, { completed: true, bestTime: 90, courseRevision: 2 });
-  for (const elapsed of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
-    assert.throws(() => recordFinish(initial, 'desert', elapsed), Error);
-  }
-  assert.throws(() => recordFinish(initial, 'winter', 10), Error);
+  assert.equal(afterSlower.levels.desert.bestTime, 90);
+  for (const elapsed of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) assert.throws(() => recordFinish(initial, 'desert', elapsed), Error);
 });
 
-test('last level has no successor', () => {
-  assert.equal(nextLevelId('desert'), 'jungle');
-  assert.equal(nextLevelId('jungle'), 'winter');
-  assert.equal(nextLevelId('winter'), null);
-});
-
-test('progress parsing rejects corrupt payload', () => {
+test('progress parsing rejects corrupt payloads and tolerates extra fields', () => {
   const empty = createProgress();
-  const malformed = [
-    null,
-    '{',
-    JSON.stringify({ version: 99, levels: empty.levels }),
-    JSON.stringify({ version: 1 }),
-    JSON.stringify({ version: 1, levels: { ...empty.levels, desert: { completed: 'yes', bestTime: null } } }),
-    JSON.stringify({ version: 1, levels: { ...empty.levels, desert: { completed: true, bestTime: -1 } } }),
-    JSON.stringify({ version: 1, levels: { ...empty.levels, desert: { completed: false, bestTime: 10 } } }),
-    JSON.stringify({
-      version: 1,
-      levels: {
-        ...empty.levels,
-        winter: { completed: true, bestTime: 10 },
-      },
-    }),
-  ];
-  for (const raw of malformed) assert.deepEqual(parseProgress(raw), empty, `raw: ${raw}`);
+  for (const raw of [null, '{', JSON.stringify({ version: 99, levels: empty.levels }),
+    JSON.stringify({ version: 1 }), JSON.stringify({ version: 3, levels: { ...empty.levels,
+      desert: { completed: false, bestTime: 10, courseRevision: 3 } } }),
+    JSON.stringify({ version: 3, levels: { ...empty.levels,
+      desert: { completed: true, bestTime: -1, courseRevision: 3 } } }),
+  ]) assert.deepEqual(parseProgress(raw), empty, `raw: ${raw}`);
+  const valid = recordFinish(createProgress(), 'winter', 480);
+  assert.deepEqual(parseProgress(JSON.stringify({ ...valid, extra: true })), valid);
+  assert.equal(parseProgress(JSON.stringify(valid)).levels.desert.completed, false);
+});
 
-  const valid = recordFinish(
-    recordFinish(recordFinish(createProgress(), 'desert', 90), 'jungle', 80),
-    'winter',
-    70,
-  );
-  const rawWithExtraField = JSON.stringify({ ...valid, extra: 'ignored' });
-  assert.deepEqual(parseProgress(rawWithExtraField), valid);
-  assert.deepEqual(parseProgress(JSON.stringify(valid)), valid);
+test('v2 revision 3 desert records survive migration', () => {
+  const legacy = { version: 2, levels: {
+    desert: { completed: true, bestTime: 87, courseRevision: 3 },
+    winter: { completed: false, bestTime: null, courseRevision: 3 },
+  } };
+  assert.equal(parseProgress(JSON.stringify(legacy)).levels.desert.bestTime, 87);
+});
+
+test('unknown versions cannot enter through the legacy v1 fallback', () => {
+  const progress = createProgress();
+  const unknown = { version: 99, levels: {
+    desert: { completed: true, bestTime: 87 },
+    winter: { completed: false, bestTime: null },
+  } };
+  assert.deepEqual(parseProgress(JSON.stringify(unknown)), progress);
 });

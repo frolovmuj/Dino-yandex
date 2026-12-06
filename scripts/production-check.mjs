@@ -15,12 +15,11 @@ try {
   });
   browser = await chromium.launch({ channel: 'chrome', headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-  await context.addInitScript(() => localStorage.setItem('dino-drift.progress.v1', JSON.stringify({
-    version: 1,
+  await context.addInitScript(() => localStorage.setItem('dino-drift.progress.v3', JSON.stringify({
+    version: 3,
     levels: {
-      desert: { completed: true, bestTime: 42 },
-      jungle: { completed: true, bestTime: 54 },
-      winter: { completed: true, bestTime: 65 },
+      desert: { completed: true, bestTime: 90, courseRevision: 3 },
+      winter: { completed: true, bestTime: 65, courseRevision: 3 },
     },
   })));
   const page = await context.newPage();
@@ -31,11 +30,10 @@ try {
   await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' });
   await page.locator('#loading').waitFor({ state: 'hidden', timeout: 30000 });
   const cards = page.locator('#level-picker [data-level-id]');
-  assert.equal(await cards.count(), 3);
+  assert.equal(await cards.count(), 2);
   const screenshots = [];
   for (const [id, title, region] of [
     ['desert', 'Тихая заводь', 'КАНЬОН'],
-    ['jungle', 'Бурная река', 'ДЖУНГЛИ'],
     ['winter', 'Таёжный сплав', 'ЗИМА'],
   ]) {
     await page.locator(`#level-picker [data-level-id="${id}"]`).click();
@@ -46,13 +44,13 @@ try {
     const routeBeforePointerInput = await page.locator('#route-fill').evaluate(el => parseFloat(el.style.width) || 0);
     await page.mouse.move(720, 500);
     await page.keyboard.down('Space');
-    await page.waitForFunction(() => parseFloat(document.querySelector('#speed').textContent) > 1.5, undefined, { timeout: 5000 });
+    assert.equal(await page.locator('.game-stats, #speed, #fire-panel').count(), 0, 'removed stat panels do not ship');
     await page.waitForFunction(previous => (parseFloat(document.querySelector('#route-fill').style.width) || 0) > previous,
       routeBeforePointerInput, { timeout: 5000 });
     await page.keyboard.up('Space');
     assert.equal(await page.locator('body').getAttribute('data-phase'), 'playing', `${id} enters play`);
-    await mkdir('artifacts/three-levels/production', { recursive: true });
-    const shot = `artifacts/three-levels/production/${id}.png`;
+    await mkdir('artifacts/two-levels/production', { recursive: true });
+    const shot = `artifacts/two-levels/production/${id}.png`;
     await page.screenshot({ path: shot });
     screenshots.push(shot);
     const timerBeforePause = await page.locator('#timer').textContent();
@@ -69,7 +67,7 @@ try {
   assert.deepEqual(failedResponses, [], `failed network responses: ${JSON.stringify(failedResponses)}`);
   assert.deepEqual(errors, [], `browser/WebGL errors: ${JSON.stringify(errors)}`);
   await context.close();
-  console.log(JSON.stringify({ maps: ['desert', 'jungle', 'winter'], seededProgress: true,
+  console.log(JSON.stringify({ maps: ['desert', 'winter'], seededProgress: true,
     sourceImports: loadedSourceImports, failedResponses, errors, screenshots }));
 } finally {
   if (browser) await browser.close();

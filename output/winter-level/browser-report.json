@@ -1,0 +1,29 @@
+{
+  "hazards": [
+    {
+      "id": "W2/e2-ice-press",
+      "kind": "ice-press",
+      "z": 326,
+      "phase": 0.9
+    },
+    {
+      "id": "W3/e2-icicle-arch",
+      "kind": "icicle-arch",
+      "z": 564,
+      "phase": 1.2
+    },
+    {
+      "id": "W4/e2-drift-ice",
+      "kind": "drift-ice",
+      "z": 800,
+      "phase": 1.1
+    },
+    {
+      "id": "W5/e2-sawmill",
+      "kind": "sawmill",
+      "z": 1044,
+      "phase": 1.6
+    }
+  ],
+  "errors": []
+}

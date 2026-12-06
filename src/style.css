@@ -42,15 +42,13 @@ button:disabled { cursor: default; }
 #mute[data-muted="true"] .sound-slash { display: block; }
 .icon-button:hover:not(:disabled) { filter: brightness(1.12); }
 .icon-button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--ui-teal-edge); }
-.progress-bar { position: relative; height: 13px; overflow: visible; border: 2px solid var(--ui-ink); border-radius: 999px; background: var(--ui-cream); box-shadow: inset 0 1px 2px #183d3d20; }
-.progress-bar > div { height: 100%; border-radius: inherit; background: var(--ui-aqua); transform-origin: left; }
 
 .topbar { position: absolute; z-index: 5; top: 0; left: 0; display: flex; width: 100%; min-height: 82px; align-items: center; justify-content: space-between; gap: 18px; padding: 15px 30px; background: linear-gradient(#f6efe2e8, #f6efe2b0 76%, transparent); }
 .brand { color: var(--ui-cream); font-size: 25px; font-weight: 1000; letter-spacing: .035em; line-height: 1; -webkit-text-stroke: 1.5px var(--ui-ink); paint-order: stroke fill; text-shadow: 2px 3px 0 var(--ui-ink); }
 .brand span { color: var(--ui-orange); }
 .timer-panel { position: absolute; left: 50%; display: flex; min-width: 178px; align-items: center; justify-content: center; gap: 10px; padding: 7px 21px 8px; border-radius: 999px; transform: translateX(-50%); }
 .timer-icon { font-size: 24px; line-height: 1; }
-.timer-panel small, .speed-card small { display: block; color: var(--ui-muted); font-size: 8px; font-weight: 900; letter-spacing: .12em; }
+.timer-panel small { display: block; color: var(--ui-muted); font-size: 8px; font-weight: 900; letter-spacing: .12em; }
 .timer-panel strong { display: block; font-size: 20px; font-weight: 1000; letter-spacing: .045em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .top-actions { display: flex; align-items: center; gap: 11px; pointer-events: auto; }
 .menu-only, .game-only { display: none; }
@@ -60,20 +58,12 @@ body[data-phase="ready"] .brand { position: absolute; top: 21px; left: 50%; font
 body[data-phase="ready"] .topbar { background: none; }
 body[data-phase="ready"] .top-actions { margin-left: auto; }
 body[data-phase="ready"] .timer-panel { display: none; }
-body[data-phase="ready"] .level-label, body[data-phase="ready"] .game-stats { display: none; }
+body[data-phase="ready"] .level-label { display: none; }
 
 .level-label { position: absolute; top: 100px; left: 30px; display: grid; gap: 3px; color: var(--ui-cream); text-shadow: 0 2px 5px #183d3d80; }
 .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 9px; font-weight: 900; letter-spacing: .15em; }
 .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-orange); }
 .level-label > span:last-child { font-size: 18px; font-weight: 900; }
-.game-stats { position: absolute; top: 100px; right: 30px; display: grid; justify-items: end; gap: 7px; }
-.speed-card { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 18px; }
-.speed-icon { color: var(--ui-aqua); font-size: 23px; font-weight: 900; }
-.speed-card b { display: block; font-size: 20px; font-weight: 1000; line-height: 1.05; }
-.speed-card b small { display: inline; font-size: 10px; letter-spacing: 0; }
-.status-line { color: var(--ui-cream); font-size: 9px; font-weight: 800; text-shadow: 0 1px 5px #183d3d; }
-.status-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--ui-aqua); }
-
 .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .menu-overlay { z-index: 2; padding: 112px 4vw 36px; }
 .menu-grid { display: grid; width: min(1220px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr) minmax(0, 1fr); align-items: center; gap: clamp(14px, 2vw, 28px); }
@@ -145,32 +135,21 @@ body[data-phase="ready"] .menu-caption { margin-top: 26px; font-size: 11px; }
 .desktop-controls { display: grid; min-width: 160px; gap: 6px; color: var(--ui-cream); font-size: 9px; font-weight: 900; text-shadow: 0 2px 4px #183d3d; }
 .desktop-controls span { display: flex; align-items: center; gap: 7px; }
 kbd { display: inline-block; min-width: 40px; padding: 4px 7px; border: 2px solid var(--ui-ink); border-radius: 7px; background: var(--ui-cream); color: var(--ui-ink); font: 900 8px var(--ui-font); letter-spacing: .04em; text-align: center; box-shadow: 0 3px 0 var(--ui-muted); text-shadow: none; }
-.route { position: absolute; bottom: 0; left: 50%; width: min(42vw, 520px); padding: 11px 15px 14px; transform: translateX(-50%); }
-.route-labels { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; font-size: 8px; font-weight: 1000; letter-spacing: .07em; }
-.route-labels span:nth-child(2) { color: var(--ui-muted); }
-.route-labels span.reached { color: var(--ui-aqua); }
-.route-track { height: 13px; }
-.route-track #route-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; border-radius: inherit; background: var(--ui-aqua); }
-.route-checkpoint { position: absolute; top: 50%; left: 47.2%; width: 14px; height: 14px; border: 2px solid var(--ui-ink); border-radius: 50%; background: var(--ui-orange); transform: translate(-50%, -50%); }
-.route-track #route-dino { position: absolute; top: 50%; left: 0; color: var(--ui-ink); font-size: 16px; line-height: 1; transform: translate(-50%, -50%); transition: left .12s linear; }
-.route-checkpoint.reached { background: var(--ui-aqua); }
+.route { position: absolute; bottom: 0; left: 50%; width: min(38vw, 460px); padding: 12px 19px 19px; border: 1px solid #f6efe238; border-radius: 20px; background: linear-gradient(135deg, #164b50d9, #123b42cc); color: var(--ui-cream); box-shadow: 0 6px 20px #062e3833, inset 0 1px 0 #f6efe20d; backdrop-filter: blur(12px); transform: translateX(-50%); }
+.route-labels { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; color: #f6efe2b3; font-size: 8px; font-weight: 800; letter-spacing: .1em; }
+.route-labels span:nth-child(2) { color: var(--ui-cream); }
+.route-labels span.reached { color: #a9e3be; }
+.route-track { position: relative; height: 5px; border-radius: 999px; background: #f6efe233; box-shadow: inset 0 1px 2px #062e3833; }
+#route-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: linear-gradient(90deg, #4cb5a6, #b3e4c4); }
+.route-checkpoint { position: absolute; top: 50%; width: 2px; height: 13px; border-radius: 1px; background: #f6efe2b3; transform: translate(-50%, -85%); }
+.route-checkpoint::before { position: absolute; top: 0; left: 1px; width: 8px; height: 6px; background: #f6efe2b3; clip-path: polygon(0 0, 100% 0, 75% 50%, 100% 100%, 0 100%); content: ""; }
+.route-checkpoint.reached, .route-checkpoint.reached::before { background: #a9e3be; }
+#route-dino { position: absolute; z-index: 1; top: 50%; left: 0; display: grid; width: 24px; height: 24px; place-items: center; border: 2px solid #1e5556; border-radius: 50%; background: var(--ui-cream); color: var(--ui-ink); box-shadow: 0 2px 6px #062e384d; transform: translate(-50%, -50%); }
+#route-dino svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .respawn-button { margin-left: auto; white-space: nowrap; pointer-events: auto; }
 
-.game-stats + #toast { position: absolute; z-index: 9; top: 158px; left: 50%; max-width: min(70%, 520px); padding: 11px 18px; border: 3px solid var(--ui-ink); border-radius: 999px; background: var(--ui-cream); color: var(--ui-ink); font-size: 11px; font-weight: 900; text-align: center; opacity: 0; transform: translate(-50%, -10px); transition: opacity .2s, transform .2s; }
+#toast { position: absolute; z-index: 9; top: 158px; left: 50%; max-width: min(70%, 520px); padding: 11px 18px; border: 3px solid var(--ui-ink); border-radius: 999px; background: var(--ui-cream); color: var(--ui-ink); font-size: 11px; font-weight: 900; text-align: center; opacity: 0; transform: translate(-50%, -10px); transition: opacity .2s, transform .2s; }
 #toast.visible { opacity: 1; transform: translate(-50%, 0); }
-
-.fire-panel { position: absolute; top: 166px; right: 30px; display: grid; width: 228px; gap: 8px; padding: 11px 14px; color: var(--ui-ink); }
-.fire-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; }
-.fire-heading strong { font-size: 9px; font-weight: 1000; letter-spacing: .12em; }
-.fire-heading b { font-size: 13px; font-weight: 1000; font-variant-numeric: tabular-nums; }
-.fire-meter { height: 10px; overflow: hidden; }
-#fire-fill { width: 100%; transform: scaleX(0); background: var(--ui-aqua); transition: transform .12s linear; }
-#fire-state { color: var(--ui-muted); font-size: 8px; line-height: 1.35; }
-.fire-panel[data-mode="burning"] #fire-fill { background: var(--ui-orange); }
-.fire-panel[data-mode="penalty"] { background: #ffe0cd; }
-.fire-panel[data-mode="penalty"] #fire-fill { background: var(--ui-orange); }
-.fire-panel[data-mode="cooldown"] #fire-fill { background: #87b18a; }
-body[data-phase="ready"] .fire-panel { display: none; }
 
 .modal-overlay { z-index: 10; background: #183d3dbb; backdrop-filter: blur(4px); pointer-events: auto; }
 .modal-card { width: min(440px, calc(100% - 34px)); padding: 30px; text-align: center; }
@@ -217,7 +196,7 @@ body[data-phase="paused"] #touch-controls, body[data-phase="finished"] #touch-co
   .menu-main-action { min-height: 55px; }
   .bottom-hud { right: 22px; left: 22px; }
   .desktop-controls { min-width: 130px; }
-  .route { width: 40vw; }
+  .route { width: 38vw; }
 }
 
 @media (max-width: 780px) {
@@ -251,30 +230,22 @@ body[data-phase="paused"] #touch-controls, body[data-phase="finished"] #touch-co
   .level-label { top: 84px; left: 14px; gap: 2px; }
   .eyebrow { font-size: 7px; }
   .level-label > span:last-child { font-size: 14px; }
-  .game-stats { top: 82px; right: 13px; gap: 5px; }
-  .speed-card { gap: 6px; padding: 5px 9px; border-width: 2px; border-radius: 14px; }
-  .speed-card small { font-size: 6px; }
-  .speed-card b { font-size: 15px; }
-  .speed-icon { font-size: 17px; }
-  .status-line { max-width: 155px; font-size: 7px; text-align: right; }
-  .fire-panel { top: 143px; right: 13px; width: 160px; gap: 5px; padding: 8px 9px; border-width: 2px; border-radius: 17px; }
-  .fire-heading { font-size: 10px; }
-  .fire-heading strong { font-size: 7px; letter-spacing: .08em; }
-  .fire-heading b { font-size: 10px; }
-  #fire-state { font-size: 7px; }
-  .fire-meter { height: 8px; }
   .bottom-hud { right: 14px; bottom: max(17px, env(safe-area-inset-bottom)); left: 14px; min-height: 88px; }
   .desktop-controls { display: none; }
-  .route { bottom: 0; left: 0; width: calc(100% - 122px); padding: 8px 10px; transform: none; }
-  .route-labels { margin-bottom: 7px; font-size: 6px; }
-  .route-track { height: 11px; }
+  .route { bottom: 0; left: 0; width: calc(100% - 122px); padding: 11px 15px 16px; border-radius: 16px; transform: none; }
+  .route-labels { gap: 5px; margin-bottom: 14px; font-size: 6px; letter-spacing: .06em; }
+  .route-track { height: 4px; }
+  #route-dino { width: 21px; height: 21px; }
+  #route-dino svg { width: 14px; height: 14px; }
+  .route-checkpoint { height: 11px; }
+  .route-checkpoint::before { width: 6px; height: 5px; }
   .respawn-button { min-height: 40px; gap: 4px; padding: 7px 9px; font-size: 15px; }
   .respawn-button span { font-size: 7px; }
   #touch-controls { position: absolute; right: 22px; bottom: 108px; left: 22px; align-items: end; justify-content: space-between; pointer-events: none; }
   #joystick { width: 104px; height: 104px; }
   #thrust { width: 83px; height: 83px; }
   #toast { top: 183px; width: max-content; max-width: 88%; }
-  .game-stats + #toast { top: 252px; width: max-content; max-width: 88%; }
+  #toast { top: 252px; width: max-content; max-width: 88%; }
   .modal-card { padding: 27px 24px; }
 }
 
@@ -302,9 +273,6 @@ body[data-phase="paused"] #touch-controls, body[data-phase="finished"] #touch-co
   .round-choice { width: 32px; height: 32px; }
   .mode-actions .ui-button, .mode-card > .ui-button { font-size: 8px; }
   .level-label { top: 78px; }
-  .game-stats { top: 77px; }
-  .speed-card { padding: 4px 7px; }
-  .fire-panel { top: 132px; }
   .bottom-hud { right: 10px; left: 10px; }
   .route { width: calc(100% - 111px); }
   .respawn-button { padding-inline: 7px; }
@@ -319,7 +287,6 @@ body[data-phase="paused"] #touch-controls, body[data-phase="finished"] #touch-co
   .main-menu-actions { gap: 10px; }
   .menu-main-action { min-height: 47px; }
   .map-preview { height: 95px; }
-  .fire-panel { top: 144px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,7 @@
-import type { BankSide, CourseDefinition, CourseRuntime, Rock as RuntimeRock, RotatingGate } from '../levels/types.ts';
+import { HANGING_LOG, hangingLogGeometry } from './pendulum-geometry.ts';
+import type {
+  BankSide, CourseDefinition, CourseRuntime, PendulumHazard, Rock as RuntimeRock, RotatingGate, ShuttleHazard,
+} from '../levels/types.ts';
 import { validateCourseLayout } from '../levels/validate-layout.ts';
 
 export function createCourse(definition: CourseDefinition): CourseRuntime {
@@ -43,13 +46,29 @@ export function createCourse(definition: CourseDefinition): CourseRuntime {
     if (!(fan.halfSpan > 0 && fan.z - fan.halfSpan > definition.startZ &&
       fan.z + fan.halfSpan < definition.finishZ)) fail(`blowers[${i}]`);
   }
-  const windAt = (z: number) => {
+  const blowerFactorAt = (index: number, elapsed = 0) => {
+    const pulse = blowers[index]?.pulse;
+    if (!pulse) return 1;
+    const { period, phase = 0, floor } = pulse;
+    return floor + (1 - floor) * (0.5 + 0.5 * Math.sin((2 * Math.PI * elapsed) / period + phase));
+  };
+  const windAt = (z: number, elapsed = 0) => {
     let acceleration = 0;
-    for (const fan of blowers) {
+    for (const [i, fan] of blowers.entries()) {
       const distance = Math.abs(z - fan.z) / fan.halfSpan;
-      if (distance < 1) acceleration += fan.acceleration * (1 - distance * distance);
+      if (distance < 1) acceleration += fan.acceleration * blowerFactorAt(i, elapsed) * (1 - distance * distance);
     }
     return acceleration;
+  };
+  const currentZones = definition.currentZones ?? [];
+  const currentAt = (z: number) => {
+    const zone = currentZones.find(item => z >= item.startZ && z <= item.endZ);
+    if (!zone) return definition.currentSpeed;
+    const blend = zone.blend ?? 8;
+    const factor = blend > 0
+      ? Math.max(0, Math.min(1, (z - zone.startZ) / blend, (zone.endZ - z) / blend))
+      : 1;
+    return definition.currentSpeed + (zone.speed - definition.currentSpeed) * factor;
   };
   const chasms = definition.chasms ?? [];
   const minHalfWidth = definition.halfWidthBase - Math.abs(definition.halfWidthWave.amplitude);
@@ -105,6 +124,47 @@ export function createCourse(definition: CourseDefinition): CourseRuntime {
       return { ax: x - dx, az: gate.z - dz, bx: x + dx, bz: gate.z + dz };
     } };
   });
-  return { definition, rocks, gates, checkpoints, center, halfWidth, waterEdge, windAt,
+  const shuttles: ShuttleHazard[] = (definition.shuttles ?? []).map((shuttle, index) => {
+    finite(shuttle.z, `shuttles[${index}].z`);
+    finite(shuttle.radius, `shuttles[${index}].radius`);
+    finite(shuttle.amplitudeX, `shuttles[${index}].amplitudeX`);
+    finite(shuttle.period, `shuttles[${index}].period`);
+    finite(shuttle.phase ?? 0, `shuttles[${index}].phase`);
+    const offset = shuttle.offsetX ?? 0;
+    if (Math.abs(offset) + shuttle.amplitudeX + shuttle.radius > halfWidth(shuttle.z)) {
+      fail(`shuttles[${index}].offsetX`);
+    }
+    const x = center(shuttle.z) + offset;
+    const phase = shuttle.phase ?? 0;
+    return { ...shuttle, x,
+      xAt: elapsed => x + shuttle.amplitudeX * Math.sin((2 * Math.PI * elapsed) / shuttle.period + phase),
+      speedAt: elapsed => shuttle.amplitudeX * (2 * Math.PI / shuttle.period) *
+        Math.cos((2 * Math.PI * elapsed) / shuttle.period + phase) };
+  });
+  const pendulums: PendulumHazard[] = (definition.pendulums ?? []).map((pendulum, index) => {
+    finite(pendulum.z, `pendulums[${index}].z`);
+    finite(pendulum.halfLength, `pendulums[${index}].halfLength`);
+    finite(pendulum.radius, `pendulums[${index}].radius`);
+    finite(pendulum.amplitudeAngle, `pendulums[${index}].amplitudeAngle`);
+    finite(pendulum.period, `pendulums[${index}].period`);
+    finite(pendulum.meanAngle ?? 0, `pendulums[${index}].meanAngle`);
+    finite(pendulum.phase ?? 0, `pendulums[${index}].phase`);
+    const x = center(pendulum.z) + (pendulum.offsetX ?? 0);
+    const phase = pendulum.phase ?? 0;
+    const angleAt = (elapsed: number) => (pendulum.meanAngle ?? 0) +
+      pendulum.amplitudeAngle * Math.sin((2 * Math.PI * elapsed) / pendulum.period + phase);
+    return { ...pendulum, ...(pendulum.motion === 'hanging-log' ? { radius: HANGING_LOG.radius } : {}), x, angleAt, segmentAt(elapsed) {
+      const angle = angleAt(elapsed);
+      if (pendulum.motion === 'hanging-log') {
+        const body = hangingLogGeometry(x, pendulum.z, pendulum.halfLength, angle);
+        return { ax: body.centerX - body.halfWidthX, az: body.centerZ,
+          bx: body.centerX + body.halfWidthX, bz: body.centerZ };
+      }
+      const dx = Math.cos(angle) * pendulum.halfLength, dz = Math.sin(angle) * pendulum.halfLength;
+      return { ax: x - dx, az: pendulum.z - dz, bx: x + dx, bz: pendulum.z + dz };
+    } };
+  });
+  return { definition, rocks, gates, shuttles, pendulums, checkpoints, center, halfWidth, waterEdge,
+    windAt, blowerFactorAt, currentAt,
     gateSegment: elapsed => gates[0]?.segmentAt(elapsed) ?? null };
 }

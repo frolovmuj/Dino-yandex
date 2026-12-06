@@ -76,6 +76,19 @@ test('world uses supplied course positions at every quality', () => {
       assert.equal(gates[i].position.x, gate.x);
       assert.equal(gates[i].rotation.y, -gate.angleAt(2));
     }
+    const shuttles = scene.transformNodes.filter(node => node.metadata?.shuttle);
+    assert.equal(shuttles.length, DESERT_LEVEL.course.shuttles.length);
+    for (const [i, shuttle] of DESERT_LEVEL.course.shuttles.entries()) {
+      const node = shuttles.find(candidate => candidate.metadata.shuttleIndex === i)!;
+      assert.ok(Math.abs(node.position.x - shuttle.xAt(2)) < 1e-6, `shuttle ${i} follows the crab path`);
+    }
+    const pendulums = scene.transformNodes.filter(node => node.metadata?.pendulum);
+    assert.equal(pendulums.length, DESERT_LEVEL.course.pendulums.length);
+    for (const [i, pendulum] of DESERT_LEVEL.course.pendulums.entries()) {
+      const node = pendulums.find(candidate => candidate.metadata.pendulumIndex === i)!;
+      const swing = node.getChildTransformNodes(false).find(child => child.name === 'pendulum-swing')!;
+      assert.ok(Math.abs(swing.rotation.y - -pendulum.angleAt(2)) < 1e-6, `pendulum ${i} swings with its hit test`);
+    }
     scene.dispose(); engine.dispose();
   }
   assert.equal(obstaclePositions.get('low'), obstaclePositions.get('high'));

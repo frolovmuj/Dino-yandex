@@ -60,13 +60,15 @@ export function createBlowers(scene: Scene, course: CourseRuntime,
       return { mesh, from: c - direction * (w - 0.6), travel: direction * (2 * w - 1.2),
         phase: Math.floor(i / 3) / 3 + row * 0.11 };
     });
-    return { rotor, streaks, speed: fan.acceleration };
+    return { rotor, streaks, speed: fan.acceleration, index };
   });
   const update = (elapsed: number) => {
-    for (const { rotor, streaks, speed } of assemblies) {
-      rotor.rotation.x = elapsed * speed * 2;
+    for (const { rotor, streaks, speed, index } of assemblies) {
+      const factor = course.blowerFactorAt(index, elapsed);
+      const effectiveSpeed = speed * factor;
+      rotor.rotation.x = elapsed * effectiveSpeed * 2;
       for (const { mesh, from, travel, phase } of streaks) {
-        const t = (elapsed * Math.abs(speed) * 0.12 + phase) % 1;
+        const t = (elapsed * Math.abs(effectiveSpeed) * 0.12 + phase) % 1;
         mesh.position.x = from + travel * t;
         mesh.position.y = 0.4 + (1 - t) * 0.7;
         mesh.scaling.setAll(Math.min(1, t * 9, (1 - t) * 9));

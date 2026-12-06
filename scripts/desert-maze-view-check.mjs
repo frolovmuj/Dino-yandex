@@ -28,7 +28,7 @@ try {
     const level = getLevel('desert'), course = level.course;
     const encounters = course.definition.encounters ?? [];
     const tagged = encounters.filter(e => /maze/i.test(`${e.id} ${(e.hazardIds ?? []).join(' ')}`));
-    const preferredIds = ['D1/e1', 'D3/e3', 'D5/e1', 'D9/e1'];
+    const preferredIds = ['D1/e1', 'D2/e3', 'D4/e3', 'D6/e2'];
     const selected = preferredIds.map(id => encounters.find(e => e.id === id)).filter(Boolean);
     const isMaze = e => /maze/i.test(`${e.id} ${(e.hazardIds ?? []).join(' ')}`);
     if (!tagged.length) throw new Error(`No maze encounter data yet; fallback candidates ${selected.map(e => e.id).join(', ') || '(none)'}. Refusing to capture the old non-maze layout.`);

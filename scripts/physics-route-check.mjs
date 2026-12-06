@@ -328,10 +328,10 @@ const checkpointFixture = smoke && Boolean(process.env.ROUTE_START_Z);
 const results = smoke ? [runRoute(LEVELS[0])] : LEVELS.map(runRoute);
 const simpleStrategies = smoke ? [] : ['no-fire', 'always-forward', 'follow-center'].map(strategy => runSimpleStrategy(LEVELS[0].course, strategy));
 const report = { method: checkpointFixture ? 'Local checkpoint fixture; initial coordinates assigned for controller diagnosis' : 'Direct stepGame calls with fixed-step GameInput; no position writes or simulation teleports',
-  budgetSecondsByMap: { desert: smoke ? DESERT_LIMIT_SECONDS : DESERT_ROUTE_BUDGET, jungle: LIMIT_SECONDS, winter: LIMIT_SECONDS },
+  budgetSecondsByMap: { desert: smoke ? DESERT_LIMIT_SECONDS : DESERT_ROUTE_BUDGET, winter: LIMIT_SECONDS },
   results, simpleStrategies };
-await mkdir('artifacts/three-levels', { recursive: true });
-await writeFile(`artifacts/three-levels/${checkpointFixture ? 'physics-route-fixture' : 'physics-route'}.json`, JSON.stringify(report, null, 2));
+await mkdir('artifacts/two-levels', { recursive: true });
+await writeFile(`artifacts/two-levels/${checkpointFixture ? 'physics-route-fixture' : 'physics-route'}.json`, JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
 if (!smoke) {
   assert.ok(results.every(result => result.completed), 'all physics routes finish without teleporting state');

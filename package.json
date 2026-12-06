@@ -14,7 +14,8 @@
     "check:lighting": "node scripts/lighting-check.mjs",
     "check:physics-route": "node scripts/physics-route-check.mjs",
     "check:production": "node scripts/production-check.mjs",
-    "check:fire": "node scripts/fire-check.mjs"
+    "check:fire": "node scripts/fire-check.mjs",
+    "check:performance": "node scripts/performance-check.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"

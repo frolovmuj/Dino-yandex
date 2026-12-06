@@ -1,4 +1,6 @@
-import type { Blower, Chasm, CourseDefinition, GateDefinition, RockDefinition } from './types.ts';
+import type {
+  WinterHazardDefinition, Blower, Chasm, CourseDefinition, CurrentZone, GateDefinition, PendulumDefinition, RockDefinition, ShuttleDefinition,
+} from './types.ts';
 
 export type CourseBase = Pick<CourseDefinition, 'id' | 'startZ' | 'centerWaves' |
   'halfWidthBase' | 'halfWidthWave' | 'currentSpeed'>;
@@ -15,5 +17,9 @@ export type CourseSection = Readonly<{
   gates: readonly Identified<GateDefinition>[];
   blowers: readonly Identified<Blower>[];
   chasms: readonly Identified<Chasm>[];
+  shuttles?: readonly Identified<ShuttleDefinition>[];
+  pendulums?: readonly Identified<PendulumDefinition>[];
+  currentZones?: readonly Identified<CurrentZone>[];
+  winterHazards?: readonly Identified<WinterHazardDefinition>[];
   encounters: readonly EncounterDefinition[];
 }>;

@@ -3,6 +3,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import { RiverMaterialPlugin } from './water-material.ts';
+import { partitionSurface } from './surface-chunks.ts';
 import { createChasm } from './chasms.ts';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { CourseRuntime } from '../../levels/types.ts';
@@ -34,6 +35,7 @@ export function createWater(scene: Scene, course: CourseRuntime, look: BiomeLook
   }
   const water = new Mesh('river', scene);
   { const vd = new VertexData(); vd.positions = wp; vd.indices = wi; vd.normals = wp.map((_, i) => i % 3 === 1 ? 1 : 0); vd.applyToMesh(water); water.setVerticesData('edge', we, false, 1); }
+  if (course.definition.id === 'desert') { partitionSurface(water); water.freezeWorldMatrix(); }
   const foamSources = [...course.rocks, ...course.gates.map(gate => ({ x: gate.x, z: gate.z, radius: gate.radius + 0.22 }))];
   foamSources.sort((a, b) => a.z - b.z);
   // Only the nearby stretch of river is visible. Keep the fragment shader cost bounded.

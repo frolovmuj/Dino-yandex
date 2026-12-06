@@ -12,6 +12,7 @@ import type { QualitySettings } from '../look.ts';
 import type { BiomeHandle } from './types.ts';
 import { createOutcrop } from '../canyon-details.ts';
 import { createRiverRockPlace } from '../common/rock-mesh.ts';
+import { partitionSurface } from '../common/surface-chunks.ts';
 import { DESERT_LOOK as look } from './desert-look.ts';
 
 type Place = (x: number, y: number, z: number, s: number | number[], ry?: number, rz?: number, rx?: number) => AbstractMesh;
@@ -110,7 +111,9 @@ export function buildDesert(scene: Scene, course: CourseRuntime, quality: Qualit
     const data = new VertexData(); data.positions = pos; data.indices = idx; data.normals = nor; data.colors = col;
     const mesh = new Mesh(name, scene); data.applyToMesh(mesh);
     mesh.metadata = { biomeId: 'desert', role: 'terrain' };
-    mesh.convertToFlatShadedMesh(); mesh.material = vertexMat; mesh.receiveShadows = true; return mesh;
+    mesh.convertToFlatShadedMesh();
+    if (name === 'canyon wall' || name === 'plateau') { partitionSurface(mesh); mesh.freezeWorldMatrix(); }
+    mesh.material = vertexMat; mesh.receiveShadows = true; return mesh;
   }
   for (const side of [-1, 1]) {
     const pos: number[] = [], idx: number[] = [], col: number[] = [];

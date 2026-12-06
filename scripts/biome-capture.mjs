@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 
-const levelId = process.env.LEVEL_ID ?? 'jungle';
+const levelId = process.env.LEVEL_ID ?? 'winter';
 const quality = process.env.QUALITY ?? process.argv[2] ?? 'high';
 const format = process.argv[3] ?? 'desktop';
 const base = process.env.BASE_URL ?? 'http://127.0.0.1:5173';
-assert.ok(['desert', 'jungle', 'winter'].includes(levelId), `unknown LEVEL_ID: ${levelId}`);
+assert.ok(['desert', 'winter'].includes(levelId), `unknown LEVEL_ID: ${levelId}`);
 assert.ok(['low', 'medium', 'high'].includes(quality), 'quality must be low, medium, or high');
 assert.ok(['desktop', 'portrait'].includes(format), 'format must be desktop or portrait');
 const viewport = format === 'desktop'
   ? { width: 1440, height: 900, deviceScaleFactor: 2 }
   : { width: 390, height: 844, deviceScaleFactor: 1 };
-const out = `artifacts/three-levels/${levelId}-${format}-${quality}`;
+const out = `artifacts/two-levels/${levelId}-${format}-${quality}`;
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {

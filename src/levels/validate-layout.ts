@@ -1,3 +1,4 @@
+import { HANGING_LOG } from '../game/pendulum-geometry.ts';
 import type { CourseDefinition } from './types.ts';
 
 export type CourseIssue = Readonly<{ code: string; path: string; message: string }>;
@@ -25,6 +26,45 @@ export function validateCourseLayout(definition: CourseDefinition): readonly Cou
     if (!(gate.angularSpeed >= 0)) add('range', `${path}.angularSpeed`, 'must be nonnegative');
   }
   definition.blowers?.forEach((fan, index) => positive(fan.halfSpan, `blowers[${index}].halfSpan`));
+  definition.blowers?.forEach((fan, index) => {
+    if (fan.pulse) {
+      positive(fan.pulse.period, `blowers[${index}].pulse.period`);
+      if (!(fan.pulse.floor >= 0 && fan.pulse.floor <= 1)) {
+        add('range', `blowers[${index}].pulse.floor`, 'must be between zero and one');
+      }
+    }
+  });
+  definition.shuttles?.forEach((shuttle, index) => {
+    const path = `shuttles[${index}]`;
+    positive(shuttle.radius, `${path}.radius`);
+    positive(shuttle.amplitudeX, `${path}.amplitudeX`);
+    positive(shuttle.period, `${path}.period`);
+    if (!(2 * Math.PI * shuttle.amplitudeX / shuttle.period <= 10)) {
+      add('range', `${path}.period`, 'maximum shuttle speed must not exceed 10');
+    }
+  });
+  definition.pendulums?.forEach((pendulum, index) => {
+    const path = `pendulums[${index}]`;
+    positive(pendulum.halfLength, `${path}.halfLength`);
+    positive(pendulum.radius, `${path}.radius`);
+    positive(pendulum.amplitudeAngle, `${path}.amplitudeAngle`);
+    positive(pendulum.period, `${path}.period`);
+    if (!(pendulum.halfLength * (2 * Math.PI * pendulum.amplitudeAngle / pendulum.period) <= 10)) {
+      add('range', `${path}.period`, 'maximum pendulum tip speed must not exceed 10');
+    }
+  });
+  definition.currentZones?.forEach((zone, index) => {
+    const path = `currentZones[${index}]`;
+    if (!(zone.startZ < zone.endZ)) add('range', `${path}.startZ`, 'must be less than endZ');
+    positive(zone.speed, `${path}.speed`);
+    if (zone.blend !== undefined && zone.blend < 0) add('range', `${path}.blend`, 'must be nonnegative');
+  });
+  definition.winterHazards?.forEach((hazard, index) => {
+    if (definition.id !== 'winter' || !['ice-press', 'sawmill', 'icicle-arch', 'drift-ice'].includes(hazard.kind))
+      add('kind', `winterHazards[${index}]`, 'winter hazard kind must be supported on the winter course');
+    if (!(hazard.z >= definition.startZ + 18 && hazard.z <= definition.finishZ - 18))
+      add('bounds', `winterHazards[${index}].z`, 'hazard must stay inside the route');
+  });
   const sections = definition.sections;
   if (!sections) return issues;
   const checkpoints = [definition.startZ, definition.checkpointZ,
@@ -53,6 +93,14 @@ export function validateCourseLayout(definition: CourseDefinition): readonly Cou
   gateDefinitions.forEach((gate, i) => check(gate, `gates[${i}]`, gate.z - gate.halfLength - gate.radius, gate.z + gate.halfLength + gate.radius));
   definition.blowers?.forEach((fan, i) => check(fan, `blowers[${i}]`, fan.z - fan.halfSpan, fan.z + fan.halfSpan));
   definition.chasms?.forEach((gap, i) => check(gap, `chasms[${i}]`, gap.startZ, gap.endZ));
+  definition.shuttles?.forEach((shuttle, i) => check(shuttle, `shuttles[${i}]`, shuttle.z - shuttle.radius, shuttle.z + shuttle.radius));
+  definition.pendulums?.forEach((pendulum, i) => {
+    const radius = pendulum.motion === 'hanging-log' ? HANGING_LOG.radius : pendulum.radius;
+    const extentZ = pendulum.motion === 'hanging-log' ? radius : pendulum.halfLength + radius;
+    check(pendulum, `pendulums[${i}]`, pendulum.z - extentZ, pendulum.z + extentZ);
+  });
+  definition.currentZones?.forEach((zone, i) => check(zone, `currentZones[${i}]`, zone.startZ, zone.endZ));
+  definition.winterHazards?.forEach((hazard, i) => check(hazard, `winterHazards[${i}]`, hazard.z - 9, hazard.z + 9));
   const encounterIds = new Set<string>();
   for (const encounter of definition.encounters ?? []) {
     if (!encounter.id || encounterIds.has(encounter.id)) add('id', encounter.id, 'encounter id must be unique');

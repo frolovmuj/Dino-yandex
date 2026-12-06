@@ -24,10 +24,6 @@
       </header>
 
       <div class="level-label"><span class="eyebrow">МАРШРУТ 01 <i></i> <span id="level-region">КАНЬОН</span></span><span id="level-title">Тихая заводь</span></div>
-      <div class="game-stats">
-        <div class="speed-card ui-card"><span class="speed-icon" aria-hidden="true">〰</span><span><small>СКОРОСТЬ ПЛОТА</small><b id="speed">0.0 <small>м/с</small></b></span></div>
-        <span class="status-line"><i class="status-dot"></i><b id="status">Готов к приключению</b></span>
-      </div>
       <div id="toast" role="status" aria-live="polite"></div>
 
       <section id="intro" class="overlay menu-overlay" aria-label="Главное меню">
@@ -84,18 +80,15 @@
 
       <footer class="bottom-hud game-only">
         <div class="desktop-controls"><span><kbd>МЫШЬ</kbd> направление</span><span><kbd>ПРОБЕЛ</kbd> огонь</span><span><kbd>ESC</kbd> пауза</span></div>
-        <div class="route ui-card">
-          <div class="route-labels"><span>СТАРТ</span><span id="checkpoint-label">ЧЕКПОИНТ</span><span>ФИНИШ</span></div>
-          <div class="route-track progress-bar"><div id="route-fill"></div><i class="route-checkpoint"></i><span id="route-dino">●</span></div>
+        <div class="route" aria-label="Прогресс маршрута">
+          <div class="route-labels"><span>СТАРТ</span><span id="checkpoint-label">ФЛАГИ 0/1</span><span>ФИНИШ</span></div>
+          <div id="route-progress" class="route-track" role="progressbar" aria-label="Пройденная часть маршрута" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="route-fill"></div>
+            <span id="route-dino" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m4 14 3 5h10l3-5H4Z"/><path d="M12 4v10M12 4l6 7h-6"/></svg></span>
+          </div>
         </div>
         <button id="respawn" class="respawn-button ui-button ui-button--secondary" title="Вернуться к контрольной точке">↶ <span>ВЕРНУТЬ ПЛОТ</span></button>
       </footer>
-
-      <div id="fire-panel" class="fire-panel ui-card" data-mode="ready">
-        <div class="fire-heading"><span>♨ <strong id="fire-label">ЖАР ДИНО</strong></span><b id="fire-value">0%</b></div>
-        <div id="fire-meter" class="fire-meter progress-bar" role="progressbar" aria-label="Жар динозавра" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fire-fill"></div></div>
-        <span id="fire-state">Запас огня · 10.0 с</span>
-      </div>
 
       <div id="touch-controls" class="game-only"><div id="joystick" aria-label="Джойстик направления"><span class="stick-direction">↑</span><div id="joystick-knob"></div></div><button id="thrust" aria-label="Удерживать огненный выдох"><span>♨</span><small>ОГОНЬ</small></button></div>
 

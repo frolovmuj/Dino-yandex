@@ -8,11 +8,11 @@ const levelId = process.env.LEVEL_ID || 'desert';
 const stage = process.env.CAPTURE_STAGE || 'after';
 const quality = process.env.QUALITY || 'high';
 const format = process.env.FORMAT || 'desktop';
-assert.ok(['desert', 'jungle', 'winter'].includes(levelId), `unknown LEVEL_ID: ${levelId}`);
+assert.ok(['desert', 'winter'].includes(levelId), `unknown LEVEL_ID: ${levelId}`);
 assert.ok(['low', 'medium', 'high'].includes(quality), `unknown QUALITY: ${quality}`);
 assert.ok(['desktop', 'portrait'].includes(format), `unknown FORMAT: ${format}`);
 const viewport = format === 'desktop' ? { width: 1440, height: 900, dpr: 2 } : { width: 390, height: 844, dpr: 1 };
-const output = `artifacts/three-levels/${levelId}-${format}-${quality}${process.env.NO_HDR === '1' ? '-ldr' : ''}`;
+const output = `artifacts/two-levels/${levelId}-${format}-${quality}${process.env.NO_HDR === '1' ? '-ldr' : ''}`;
 await mkdir(output, { recursive: true });
 const source = await (await fetch(`${base}/src/scene/view.ts`)).text();
 const engineUrl = source.match(/import\s*\{\s*Engine\s*\}\s*from\s*["']([^"']+)["']/)?.[1];
@@ -32,6 +32,8 @@ try {
     import { createView } from '/src/scene/view.ts';
     import { createGame } from '/src/game/simulation.ts';
     import { getLevel } from '/src/levels/index.ts';
+    import { createHud } from '/src/ui/hud.ts';
+    import { renderLevelHud } from '/src/ui/levels.ts';
     import { Engine } from ${JSON.stringify(engineUrl)};
     if (${process.env.NO_HDR === '1'}) {
       const getCaps = Engine.prototype.getCaps;
@@ -47,12 +49,13 @@ try {
     if (titleLabel) titleLabel.textContent = level.title;
     const view = createView(canvas, level), state = createGame(level.course), engine = Engine.LastCreatedEngine;
     const scene = engine.scenes[0], course = level.course;
+    const hud = createHud();
     let clock = 0;
     const render = dt => {
       engine._drawCalls.fetchNewFrame();
       view.render(state, state.fire.burning, dt); clock += dt;
     };
-    window.__environment = { view, state, engine, scene, render, course, get clock() { return clock; } };
+    window.__environment = { view, state, engine, scene, render, course, hud, level, renderLevelHud, get clock() { return clock; } };
     render(1/60); await view.ready(); render(1/60);
     document.querySelector('#loading').hidden = true;
   ` }));
@@ -81,14 +84,8 @@ try {
       document.body.dataset.phase = phase;
       document.querySelector('#intro').hidden = phase !== 'ready';
       document.querySelector('#pause-overlay').hidden = phase !== 'paused';
-      document.querySelector('#timer').textContent = String(Math.floor(elapsed / 60)).padStart(2, '0') + ':' + String(elapsed % 60).padStart(2, '0') + '.0';
-      document.querySelector('#status').textContent = phase === 'ready' ? 'Готов к приключению' : phase === 'paused' ? 'Небольшая передышка' : name === 'fire' ? 'Огненный дино-вперёд!' : 'Течение несёт плот';
-      document.querySelector('#speed').innerHTML = (name === 'fire' ? '5.0' : phase === 'ready' ? '0.0' : '0.7') + ' <small>м/с</small>';
-      const progress = ((z - e.course.definition.startZ) / (e.course.definition.finishZ - e.course.definition.startZ) * 100) + '%';
-      document.querySelector('#route-fill').style.width = progress;
-      document.querySelector('#route-dino').style.left = progress;
-      document.querySelector('#fire-value').textContent = name === 'fire' ? '25%' : '0%';
-      document.querySelector('#fire-fill').style.transform = name === 'fire' ? 'scaleX(0.25)' : 'scaleX(0)';
+      e.hud.update(s, e.course, performance.now());
+      e.renderLevelHud(e.level, checkpoint ? z : e.course.definition.startZ);
       // Settle the camera/animation deterministically, without advancing gameplay.
       for (let i = 0; i < 48; i++) e.render(1 / 60);
     }, { name, z, elapsed, phase, checkpoint });
@@ -112,7 +109,7 @@ try {
     const casterNames = casterMeshes.map(m => m.name);
     const missingInstanceCasters = scene.meshes.filter(m => m.sourceMesh && casterMeshes.includes(m.sourceMesh) && !casterMeshes.includes(m)).length;
     const fireCasters = casterNames.filter(n => /fire|flame|spark|ash|wake/.test(n));
-    const sourceMeshes = scene.meshes.filter(m => m.instances?.length).map(m => ({ name: m.name, instances: m.instances.length, origin: m.position.length() < 0.001 }));
+    const sourceMeshes = scene.meshes.filter(m => m.instances?.length).map(m => ({ name: m.name, instances: m.instances.length, origin: m.getAbsolutePosition().length() < 0.001 }));
     const intrudingLogs = scene.meshes.filter(mesh => {
       if ((mesh.sourceMesh || mesh).name !== 'driftwood') return false;
       const p = mesh.getVerticesData('position'), m = mesh.computeWorldMatrix(true).m;
@@ -123,12 +120,13 @@ try {
       }
       return false;
     }).length;
-    const rockBounds = course.rocks.map(rock => {
+    const rockBounds = course.rocks.map((rock, rockIndex) => {
       let extent = 0, stones = 0;
       for (const mesh of scene.meshes) {
-        if ((mesh.sourceMesh || mesh).name !== 'river rock' || Math.hypot(mesh.position.x - rock.x, mesh.position.z - rock.z) >= rock.radius) continue;
+        if (mesh.metadata?.rockIndex !== rockIndex || mesh.metadata?.role !== 'obstacle') continue;
         stones++;
         const p = mesh.getVerticesData('position'), m = mesh.computeWorldMatrix(true).m;
+        if (!p) continue;
         for (let i = 0; i < p.length; i += 3) {
           const x = p[i] * m[0] + p[i+1] * m[4] + p[i+2] * m[8] + m[12];
           const z = p[i] * m[2] + p[i+1] * m[6] + p[i+2] * m[10] + m[14];
@@ -137,13 +135,15 @@ try {
       }
       return { radius: rock.radius, extent, stones };
     });
-    const gateRoot = scene.transformNodes.find(node => node.metadata?.gate);
+    const gateRoot = course.definition.id === 'winter'
+      ? scene.transformNodes.find(node => node.name === 'gate-spin')
+      : scene.transformNodes.find(node => node.metadata?.gate);
     const gateRotation = [];
     if (course.definition.gate && gateRoot) {
       for (const t of [0, 1, 10]) {
         state.elapsed = t; render(0);
         gateRotation.push({ elapsed: t, actual: gateRoot.rotation.y,
-          expected: -t * course.definition.gate.angularSpeed,
+          expected: -course.gates[0].angleAt(t),
           segment: course.gateSegment(t) });
       }
     }
@@ -204,7 +204,8 @@ try {
     assert.equal(inspection.missingInstanceCasters, 0, 'all scattered instances of casting sources also cast shadows');
     assert.ok(inspection.casterNames.some(n => n.startsWith('dino-')), 'dino actually casts shadows');
     assert.ok(inspection.sourceMeshes.every(m => !m.origin), 'scatter sources occupy their first placement');
-    assert.ok(inspection.rockBounds.every(r => r.stones === 3 && r.extent <= r.radius + 0.001), 'all river stones fit their real collision circle');
+    if (levelId === 'desert') assert.ok(inspection.rockBounds.every(r => r.stones > 0 && r.extent <= r.radius + 0.001), 'all desert rock models fit their collision circles');
+    else assert.ok(inspection.rockBounds.every(r => r.stones > 0 && r.extent <= r.radius + 0.001), 'winter shared rock models fit their collision circles');
     assert.equal(inspection.intrudingLogs, 0, 'biome decorations stay outside the playable river');
     assert.ok(inspection.markerPositions.length >= 3, 'start, checkpoint, and finish markers are present');
     assert.deepEqual(inspection.markerErrors, [], `course marker coordinates match the shared runtime: ${inspection.markerErrors.join(', ')}`);

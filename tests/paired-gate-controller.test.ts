@@ -6,16 +6,16 @@ import { findPairedGateAhead, planPairedGateCrossing } from '../scripts/lib/pair
 
 const course = LEVELS.find(level => level.id === 'desert')!.course;
 
-function d7PairFixture(elapsed: number) {
+function d5PairFixture(elapsed: number) {
   const state = createGame(course);
   startGame(state, course);
   state.elapsed = elapsed;
-  state.z = 1473;
+  state.z = 993;
   state.x = course.center(state.z);
   state.vx = 0;
   state.vz = 1.8;
   state.checkpoint = true;
-  state.respawnZ = 1444;
+  state.respawnZ = 964;
   return state;
 }
 
@@ -35,7 +35,7 @@ function assertCrossedPair(state: ReturnType<typeof createGame>, gateZ: number) 
 
 test('paired-gate rollout leaves live state unchanged and replays across three gate phases', () => {
   for (const elapsed of [0, 746.44, 1200]) {
-    const state = d7PairFixture(elapsed);
+    const state = d5PairFixture(elapsed);
     const before = structuredClone(state);
     const pair = findPairedGateAhead(course, state);
     assert.ok(pair, `expected paired gate at elapsed ${elapsed}`);
@@ -56,7 +56,7 @@ test('paired-gate rollout leaves live state unchanged and replays across three g
 });
 
 test('paired-gate rollout preserves a hot initial penalty and replay exits after it cools', () => {
-  const state = d7PairFixture(746.44);
+  const state = d5PairFixture(746.44);
   state.fire.heat = 1;
   state.fire.phase = 'penalty';
   state.fire.penaltyRemaining = 1;

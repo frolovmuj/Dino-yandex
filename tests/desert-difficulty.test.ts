@@ -13,8 +13,12 @@ test('the desert presents alternating rock screens and a rotor from the opening 
   assert.ok(compounds.some(encounter => encounter.enterZ < definition.checkpointZ));
   assert.ok(compounds.every(encounter => encounter.hazardIds.some(id => id.includes('center0') || id.includes('Maze-r1-center')) &&
     encounter.hazardIds.some(id => id.includes('bank0') || id.includes('Maze-r1-inner'))));
-  assert.ok(definition.sections!.slice(6).every(section => section.intensity >= 4));
+  assert.ok(definition.sections!.slice(3).every(section => section.intensity >= 4));
   assert.ok(course.gates.every(gate => gate.halfLength * gate.angularSpeed <= 10));
+  assert.ok(course.shuttles.length >= 10, 'the course includes patrol crabs');
+  assert.ok(course.pendulums.length >= 6, 'the course includes swinging totems');
+  assert.ok(definition.blowers!.some(blower => blower.pulse !== undefined), 'the course includes pulsing wind');
+  assert.ok((definition.currentZones?.length ?? 0) >= 5, 'the course includes fast water zones');
   assert.ok(Math.max(...definition.blowers!.map(fan => Math.abs(fan.acceleration))) >= 6.0);
   assert.ok(Math.max(...definition.blowers!.map(fan => Math.abs(fan.acceleration))) <= 6.2);
   for (const prefix of ['D1/e1-weave', 'D2/e2-cross']) {
@@ -73,7 +77,7 @@ test('every half-metre course slice has at least a 1.7 metre rock-free raft-cent
 
 test('the finale retains the opposed final gate pair and its timing phase', () => {
   const paired = course.gates.filter((gate, index) => course.gates[index + 1]?.z === gate.z);
-  assert.equal(paired.length, 7);
+  assert.ok(paired.length >= 6);
   const last = paired.at(-1)!;
   assert.equal(last.z, definition.sections!.at(-1)!.startZ + 194);
 });

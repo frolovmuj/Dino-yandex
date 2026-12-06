@@ -1,4 +1,5 @@
-import type { CourseRuntime, RotatingGate } from '../levels/types.ts';
+import { hitsWinterHazard } from './winter-hazards.ts';
+import type { CourseRuntime, PendulumHazard, RotatingGate } from '../levels/types.ts';
 import { createFire, stepFire } from './fire.ts';
 import type { FireState } from './fire.ts';
 
@@ -40,12 +41,13 @@ export function returnToCheckpoint(s: GameState, course: CourseRuntime) {
   s.respawns++; emit(s, 'respawn');
 }
 
-function hitsGate(s: GameState, gate: RotatingGate): boolean {
-  if (Math.abs(s.z - gate.z) > gate.halfLength + gate.radius + s.radius) return false;
-  const g = gate.segmentAt(s.elapsed);
+function hitsSegment(s: GameState, hazard: Pick<RotatingGate | PendulumHazard,
+  'z' | 'halfLength' | 'radius' | 'segmentAt'>): boolean {
+  if (Math.abs(s.z - hazard.z) > hazard.halfLength + hazard.radius + s.radius) return false;
+  const g = hazard.segmentAt(s.elapsed);
   const dx = g.bx - g.ax, dz = g.bz - g.az;
   const t = Math.max(0, Math.min(1, ((s.x - g.ax) * dx + (s.z - g.az) * dz) / (dx * dx + dz * dz)));
-  return Math.hypot(s.x - (g.ax + t * dx), s.z - (g.az + t * dz)) < s.radius + gate.radius;
+  return Math.hypot(s.x - (g.ax + t * dx), s.z - (g.az + t * dz)) < s.radius + hazard.radius;
 }
 
 export function stepGame(s: GameState, input: GameInput, dt: number, course: CourseRuntime) {
@@ -72,10 +74,10 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
     }
     stepFire(s.fire, input.thrust, h, input.releaseId);
     if (s.fire.burning) { s.vx += s.aimX * 6.8 * h; s.vz += s.aimZ * 6.8 * h; }
-    s.vx += course.windAt(s.z) * h;
+    s.vx += course.windAt(s.z, s.elapsed) * h;
     const drag = Math.exp(-0.52 * h);
     s.vx *= drag;
-    const currentSpeed = course.definition.currentSpeed;
+    const currentSpeed = course.currentAt(s.z);
     s.vz = currentSpeed + (s.vz - currentSpeed) * drag;
     const speed = Math.hypot(s.vx, s.vz);
     if (speed > MAX_SPEED) { s.vx *= MAX_SPEED / speed; s.vz *= MAX_SPEED / speed; }
@@ -110,7 +112,14 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
         s.checkpoint = true; s.respawnZ = z; emit(s, 'checkpoint');
       }
     }
-    if (course.gates.some(gate => hitsGate(s, gate))) { returnToCheckpoint(s, course); break; }
+    if ((course.definition.winterHazards ?? []).some(hazard =>
+      hitsWinterHazard(hazard, course.center(hazard.z), s.x, s.z, s.radius, s.elapsed)) ||
+      course.gates.some(gate => hitsSegment(s, gate)) ||
+      course.pendulums.some(pendulum => hitsSegment(s, pendulum)) ||
+      course.shuttles.some(shuttle =>
+        Math.hypot(s.x - shuttle.xAt(s.elapsed), s.z - shuttle.z) < s.radius + shuttle.radius)) {
+      returnToCheckpoint(s, course); break;
+    }
     if (s.z >= course.definition.finishZ) { s.phase = 'finished'; s.vx = 0; s.vz = 0; s.fire.burning = false; s.fire.intensity = 0; emit(s, 'finish'); break; }
   }
 }

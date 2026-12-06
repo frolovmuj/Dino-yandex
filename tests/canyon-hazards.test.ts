@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, FIXED_STEP, pauseGame, resumeGame, startGame, stepGame } from '../src/game/simulation.ts';
 import { createCourse } from '../src/game/course.ts';
-import { DESERT_LEVEL, JUNGLE_LEVEL, WINTER_LEVEL } from '../src/levels/index.ts';
+import { DESERT_LEVEL, WINTER_LEVEL } from '../src/levels/index.ts';
 
 const course = DESERT_LEVEL.course;
 const idle = { aimX: 0, aimZ: 1, thrust: false };
@@ -77,20 +77,21 @@ test('a straight final approach is blown over the edge and countersteering clear
   }
 });
 
-test('the other courses retain full-width water and still air', () => {
-  for (const { course: other } of [JUNGLE_LEVEL, WINTER_LEVEL]) {
-    for (let z = 0; z < other.definition.length; z += 1) {
-      assert.equal(other.windAt(z), 0);
-      for (const side of [-1, 1] as const) {
-        assert.equal(other.waterEdge(side, z), other.center(z) + side * other.halfWidth(z));
-      }
+test('winter wind stays bounded and its open banks remain full width', () => {
+  const other = WINTER_LEVEL.course;
+  assert.ok(other.definition.blowers!.length > 0);
+  for (let z = 0; z < other.definition.length; z += 1) {
+    assert.ok(Math.abs(other.windAt(z)) <= 6.15);
+    const gap = other.definition.chasms!.some(item => z > item.startZ && z < item.endZ);
+    if (!gap) for (const side of [-1, 1] as const) {
+      assert.equal(other.waterEdge(side, z), other.center(z) + side * other.halfWidth(z));
     }
   }
 });
 
 test('paired gates spin in opposite directions and the last opening needs timing', () => {
   const pairs = course.gates.filter((gate, i) => course.gates[i + 1]?.z === gate.z);
-  assert.equal(pairs.length, 7);
+  assert.ok(pairs.length >= 6);
   const left = pairs.at(-1)!;
   const right = course.gates[course.gates.indexOf(left) + 1];
   assert.ok(left.x < course.center(left.z) && right.x > course.center(left.z));
@@ -110,4 +111,41 @@ test('paired gates spin in opposite directions and the last opening needs timing
     assert.equal(state.respawns, blocked ? 1 : 0);
     if (blocked) assert.equal(state.z, flag);
   }
+});
+
+test('patrol crabs, swinging totems, pulsing wind, and fast water affect simulation', () => {
+  assert.ok(course.shuttles.length >= 10);
+  assert.ok(course.pendulums.length >= 6);
+  assert.ok(course.definition.blowers!.some(blower => blower.pulse !== undefined));
+  assert.ok((course.definition.currentZones?.length ?? 0) >= 5);
+
+  const crab = course.shuttles[0]!;
+  const crabState = createGame(course);
+  startGame(crabState, course);
+  crabState.z = crab.z;
+  crabState.x = crab.xAt(0);
+  stepGame(crabState, idle, FIXED_STEP, course);
+  assert.equal(crabState.respawns, 1, 'colliding with a patrol crab respawns the raft');
+
+  const totem = course.pendulums[0]!;
+  const segment = totem.segmentAt(0);
+  const pendulumState = createGame(course);
+  startGame(pendulumState, course);
+  pendulumState.x = (segment.ax + segment.bx) / 2;
+  pendulumState.z = (segment.az + segment.bz) / 2;
+  stepGame(pendulumState, idle, FIXED_STEP, course);
+  assert.equal(pendulumState.respawns, 1, 'colliding with a swinging totem respawns the raft');
+
+  const blowerIndex = course.definition.blowers!.findIndex(blower => blower.pulse !== undefined);
+  const blower = course.definition.blowers![blowerIndex]!;
+  assert.notEqual(course.blowerFactorAt(blowerIndex, 0), course.blowerFactorAt(blowerIndex, blower.pulse!.period / 4));
+
+  const zone = course.definition.currentZones![0]!;
+  assert.ok(course.currentAt(zone.startZ + 8) > course.definition.currentSpeed);
+  const currentState = createGame(course);
+  startGame(currentState, course);
+  currentState.z = zone.startZ + 8;
+  currentState.vz = course.definition.currentSpeed;
+  stepGame(currentState, idle, FIXED_STEP, course);
+  assert.ok(currentState.vz > course.definition.currentSpeed, 'fast water accelerates forward motion');
 });

@@ -90,9 +90,9 @@ try {
       if (throwOnNextFrame) { throwOnNextFrame = false; throw new Error('injected beginFrame failure'); }
       return originalBeginFrame.call(this);
     };
-    const injectedFrameError = await view.loadLevel(getLevel('jungle')).then(() => '', error => error.message);
+    const injectedFrameError = await view.loadLevel(getLevel('winter')).then(() => '', error => error.message);
     engine.beginFrame = originalBeginFrame;
-    const retryResult = await view.loadLevel(getLevel('jungle')).then(() => 'ready', error => `error: ${error.message}`);
+    const retryResult = await view.loadLevel(getLevel('winter')).then(() => 'ready', error => `error: ${error.message}`);
     const retrySceneCount = engine.scenes.length;
     const emptyCourse = createCourse({ ...getLevel('desert').course.definition,
       startZ: 4, checkpointZ: 10, finishZ: 20, length: 30, centerWaves: [],
@@ -114,7 +114,7 @@ try {
       emptyCourseResult, emptyCourseSceneCount, engineObserverDetails, injectedFrameError,
       retryResult, retrySceneCount };
   });
-  assert.deepEqual(result.expectedMaps, ['desert', 'jungle', 'winter']);
+  assert.deepEqual(result.expectedMaps, ['desert', 'winter']);
   console.log(JSON.stringify({ engineObserverDetails: result.engineObserverDetails }, null, 2));
   for (const id of result.expectedMaps) {
     assert.deepEqual(result.second[id], result.first[id], `${id}: resource/observer signature must match cycle 1 and 2`);

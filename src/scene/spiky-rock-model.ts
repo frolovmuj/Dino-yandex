@@ -2,12 +2,14 @@
 // Cool purple-grey body + hot coral spikes with cream tips read as "danger" against the warm canyon.
 // Body radius is ~1, spike tips reach ~1.85 (see tipRadius). Faces +Z: rotate by Math.PI to face the oncoming raft.
 // Mesh names start with "spiky-" so view.ts can pick them as shadow casters (skip "spiky-shadow").
+import type { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
+const shapesByScene = new WeakMap<Scene, Map<string, Mesh>>();
 const materialsByScene = new WeakMap<Scene, Map<string, StandardMaterial>>();
 
 export function createSpikyRockModel(scene: Scene, { spikes = 22 } = {}) {
@@ -33,14 +35,21 @@ export function createSpikyRockModel(scene: Scene, { spikes = 22 } = {}) {
     mesh.isPickable = false; mesh.metadata = { biomeId: 'shared', role: 'obstacle', physical: true };
     return mesh;
   };
-  const ball = (name: string, mat: StandardMaterial, p: V3, s: V3, parent: TransformNode = body) => {
-    const mesh = MeshBuilder.CreateSphere(name, { diameter: 2, segments: 20 }, scene);
-    mesh.parent = parent; mesh.position.set(...p); mesh.scaling.set(...s); mesh.material = mat; return tag(mesh);
+  // Identical details share one GPU shape per material. Every instance still
+  // has its own parent/pose, so blinking and breathing remain independent.
+  let shapes = shapesByScene.get(scene);
+  if (!shapes) { shapes = new Map(); shapesByScene.set(scene, shapes); }
+  const shape = (kind: 'ball' | 'cone', name: string, mat: StandardMaterial, p: V3, s: V3, parent: TransformNode) => {
+    const key = `${kind}/${mat.uniqueId}`;
+    let source = shapes.get(key);
+    const mesh = source ? source.createInstance(name) : (source = kind === 'ball'
+      ? MeshBuilder.CreateSphere(name, { diameter: 2, segments: 20 }, scene)
+      : MeshBuilder.CreateCylinder(name, { diameterTop: 0, diameterBottom: 2, height: 1, tessellation: 14 }, scene));
+    if (!shapes.has(key)) { source.material = mat; shapes.set(key, source); }
+    mesh.parent = parent; mesh.position.set(...p); mesh.scaling.set(...s); return tag(mesh);
   };
-  const cone = (name: string, mat: StandardMaterial, p: V3, s: V3, parent: TransformNode = body) => {
-    const mesh = MeshBuilder.CreateCylinder(name, { diameterTop: 0, diameterBottom: 2, height: 1, tessellation: 14 }, scene);
-    mesh.parent = parent; mesh.position.set(...p); mesh.scaling.set(...s); mesh.material = mat; return tag(mesh);
-  };
+  const ball = (name: string, mat: StandardMaterial, p: V3, s: V3, parent: TransformNode = body) => shape('ball', name, mat, p, s, parent);
+  const cone = (name: string, mat: StandardMaterial, p: V3, s: V3, parent: TransformNode = body) => shape('cone', name, mat, p, s, parent);
 
   // body + lumps (kept to the sides and back so the face stays clear)
   ball('spiky-body', rock, [0, 0.95, 0], [1, 0.85, 1]);

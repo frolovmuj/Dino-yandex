@@ -1,7 +1,7 @@
 export function createAudio() {
   let context: AudioContext | null = null, master: GainNode | null = null;
   let engineGain: GainNode | null = null, fireFilter: BiquadFilterNode | null = null;
-  let muted = false;
+  let muted = false, previousGain = -1, previousFrequency = -1;
   function unlock() {
     if (!context) {
       context = new AudioContext(); master = context.createGain(); master.gain.value = 0.2; master.connect(context.destination);
@@ -28,9 +28,15 @@ export function createAudio() {
   return {
     unlock,
     update(thrust: boolean, intensity: number) {
-      if (!context || !engineGain || !fireFilter) return;
-      engineGain.gain.setTargetAtTime(thrust && !muted ? 0.12 + intensity * 0.25 : 0, context.currentTime, 0.06);
-      fireFilter.frequency.setTargetAtTime(450 + intensity * 1500, context.currentTime, 0.12);
+      if (!context || !engineGain || !fireFilter || context.state !== 'running') return;
+      const gain = thrust && !muted ? 0.12 + intensity * 0.25 : 0;
+      const frequency = 450 + intensity * 1500;
+      if (gain !== previousGain) {
+        engineGain.gain.setTargetAtTime(gain, context.currentTime, 0.06); previousGain = gain;
+      }
+      if (frequency !== previousFrequency) {
+        fireFilter.frequency.setTargetAtTime(frequency, context.currentTime, 0.12); previousFrequency = frequency;
+      }
     },
     effect(event: string) {
       if (event === 'bump') tone(110, 0.15, 0, 'triangle');
@@ -42,6 +48,6 @@ export function createAudio() {
       }
     },
     mute() { muted = !muted; if (master && context) master.gain.setTargetAtTime(muted ? 0 : 0.2, context.currentTime, 0.02); return muted; },
-    suspend() { if (engineGain && context) engineGain.gain.setValueAtTime(0, context.currentTime); if (context?.state === 'running') void context.suspend().catch(() => {}); },
+    suspend() { previousGain = -1; previousFrequency = -1; if (engineGain && context) engineGain.gain.setValueAtTime(0, context.currentTime); if (context?.state === 'running') void context.suspend().catch(() => {}); },
   };
 }

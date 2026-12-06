@@ -44,7 +44,7 @@ export function createFireEffects(scene: Scene, mouth: TransformNode) {
     return { mesh, age: 2, velocity: Vector3.Zero(), offset: i };
   });
   let t = 0, sparkTimer = 0, sparkIndex = 0, lastAshId = 0, ashOpen = 0;
-  const origin = Vector3.Zero(), direction = new Vector3(0, 0, 1);
+  const origin = Vector3.Zero(), direction = new Vector3(0, 0, 1), forward = new Vector3(0, 0, 1);
   return {
     reset() {
       for (const particle of [...sparks, ...ashes]) { particle.age = 2; particle.mesh.isVisible = false; }
@@ -54,7 +54,7 @@ export function createFireEffects(scene: Scene, mouth: TransformNode) {
     update(fire: FireState, active: boolean, dt: number) {
       t += dt; sparkTimer += dt; ashOpen = Math.max(0, ashOpen - dt * 2.5);
       mouth.computeWorldMatrix(true); origin.copyFrom(mouth.getAbsolutePosition());
-      Vector3.TransformNormalToRef(Vector3.Forward(), mouth.getWorldMatrix(), direction); direction.normalize();
+      Vector3.TransformNormalToRef(forward, mouth.getWorldMatrix(), direction); direction.normalize();
       flame.setEnabled(active);
       if (active) {
         const brightness = fire.intensity;
@@ -87,13 +87,13 @@ export function createFireEffects(scene: Scene, mouth: TransformNode) {
       for (const spark of sparks) {
         spark.age += dt;
         if (spark.age > 0.45) { spark.mesh.isVisible = false; continue; }
-        spark.mesh.position.addInPlace(spark.velocity.scale(dt));
+        spark.mesh.position.addInPlaceFromFloats(spark.velocity.x * dt, spark.velocity.y * dt, spark.velocity.z * dt);
         spark.mesh.scaling.setAll(1.2 - spark.age * 1.8); spark.mesh.visibility = 1 - spark.age / 0.45;
       }
       for (const ash of ashes) {
         ash.age += dt;
         if (ash.age > 1.1) { ash.mesh.isVisible = false; continue; }
-        ash.mesh.position.addInPlace(ash.velocity.scale(dt));
+        ash.mesh.position.addInPlaceFromFloats(ash.velocity.x * dt, ash.velocity.y * dt, ash.velocity.z * dt);
         ash.mesh.scaling.setAll(0.5 + ash.age * 2); ash.mesh.visibility = 1 - ash.age / 1.1;
       }
     },

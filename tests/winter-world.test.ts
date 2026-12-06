@@ -21,6 +21,9 @@ function signature(scene: Scene) {
 
 test('winter world builds snowy terrain, evergreen groves, and snow details only', () => {
   const { engine, scene, world } = winterAt('high');
+  assert.equal(scene.meshes.some(mesh => /winter villager/.test(mesh.name)), false, 'removed bank villagers do not spawn');
+  assert.equal(scene.transformNodes.some(node => /winter villager/.test(node.name)), false, 'villager rigs are removed');
+  assert.equal(scene.materials.some(material => /winter coat|winter character|winter scarf|winter dark timber/.test(material.name)), false, 'villager-only materials are removed');
   const tagged = scene.meshes.filter(mesh => mesh.metadata?.biomeId === 'winter');
   for (const bank of tagged.filter(mesh => mesh.metadata?.role === 'terrain')) {
     const positions = bank.getVerticesData('position')!;
@@ -40,7 +43,7 @@ test('winter world builds snowy terrain, evergreen groves, and snow details only
   for (const family of ['winter fir', 'snow drift']) {
     assert.ok(tagged.some(mesh => mesh.name.includes(family) && mesh.metadata?.role === 'decoration'), `missing ${family}`);
   }
-  assert.equal(tagged.some(mesh => /palm|liana|vine|jungle lily/i.test(mesh.name)), false, 'warm biome decor does not leak into winter');
+  assert.equal(tagged.some(mesh => mesh.metadata?.role === 'decoration' && /broadleaf|liana|jungle lily/i.test(mesh.name)), false, 'warm biome decor does not leak into winter');
   const drifts = tagged.filter(mesh => mesh.name === 'snow drift');
   assert.ok(drifts.length > 0, 'winter banks have snow drift decoration');
   for (const drift of drifts) {
@@ -73,6 +76,27 @@ test('winter world builds snowy terrain, evergreen groves, and snow details only
   assert.ok(houses.every(house => house.getChildMeshes(false).some(mesh => mesh.name === 'house-smoke')));
   assert.ok(houses.every(house => house.getChildMeshes(false).some(mesh => mesh.name === 'house-bulb')));
   assert.ok(world.casters.length > 0, 'winter builder returns shadow casters');
+  const santas = scene.transformNodes.filter(node => node.name === 'santa');
+  assert.equal(santas.length, 1, 'one Santa remains beside a cottage');
+  const santa = santas[0];
+  assert.equal(santa.parent, null, 'Santa is not attached to a moving procession');
+  assert.ok(Math.hypot(santa.position.x - houses[0].position.x, santa.position.z - houses[0].position.z) < 6);
+  assert.equal(scene.meshes.some(mesh => /sleigh|reindeer/.test(mesh.name)), false);
+  assert.equal(scene.transformNodes.some(node => /sleigh|reindeer/.test(node.name)), false);
+  assert.equal(scene.materials.some(material => /sleigh|reindeer/.test(material.name)), false);
+  const santaPosition = santa.position.clone();
+  const santaPose = santa.getDescendants().map(node => {
+    const mesh = scene.getMeshByUniqueId(node.uniqueId) ?? scene.getTransformNodeByUniqueId(node.uniqueId)!;
+    return [mesh.position.asArray(), mesh.rotation.asArray()];
+  });
+  for (const z of [4, 600, 1100, 4]) world.update(0, 0, 0, z, 0.05);
+  assert.deepEqual(santa.position, santaPosition, 'Santa stays at the cottage throughout the route');
+  assert.ok(santa.isEnabled());
+  assert.deepEqual(santa.getDescendants().map(node => {
+    const mesh = scene.getMeshByUniqueId(node.uniqueId) ?? scene.getTransformNodeByUniqueId(node.uniqueId)!;
+    return [mesh.position.asArray(), mesh.rotation.asArray()];
+  }), santaPose, 'Santa remains in a standing pose');
+
   const smoke = houses[0].getChildMeshes(false).find(mesh => mesh.name === 'house-smoke')!;
   const smokeY = smoke.position.y;
   world.update(2.5, 2.5, 0, WINTER_LEVEL.course.definition.startZ, 0.05);

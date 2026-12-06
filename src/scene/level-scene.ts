@@ -14,9 +14,11 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
 import { Mesh } from '@babylonjs/core/Meshes/mesh.js';
 import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector.js';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color.js';
+import { Frustum } from '@babylonjs/core/Maths/math.frustum.js';
 import { Plane } from '@babylonjs/core/Maths/math.plane.js';
 import '@babylonjs/core/Culling/ray.js';
 import '@babylonjs/core/Rendering/outlineRenderer.js';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { Engine } from '@babylonjs/core/Engines/engine.js';
 import type { GameState } from '../game/simulation.ts';
 import type { LevelDefinition } from '../levels/types.ts';
@@ -26,6 +28,7 @@ import { getBiome } from './biomes/registry.ts';
 import { createWorld } from './world.ts';
 import { createDinosaur } from './dinosaur.ts';
 import { createPopEffect } from './pop-effect.ts';
+import { createCourseVisibility } from './course-visibility.ts';
 
 export type LevelSceneHandle = Readonly<{
   scene: Scene;
@@ -57,7 +60,9 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
   if (engine.webGLVersion > 1) shadows.usePercentageCloserFiltering = true; else shadows.usePoissonSampling = true;
   shadows.filteringQuality = quality.shadowMapSize >= 2048 ? ShadowGenerator.QUALITY_HIGH : ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = look.shadowBias; shadows.normalBias = look.shadowNormalBias; shadows.setDarkness(look.shadowDarkness);
-  const world = createWorld(scene, level, quality), character = createDinosaur(scene);
+  const world = createWorld(scene, level, quality);
+  const worldMeshes = scene.meshes.slice();
+  const character = createDinosaur(scene);
   const pop = createPopEffect(scene);
   for (const [name, emission] of Object.entries(look.fireEmission)) {
     const material = scene.getMaterialByName(name);
@@ -76,6 +81,28 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
       mesh.receiveShadows = true;
     }
   }
+  const shadowPlanes = Frustum.GetPlanes(Matrix.Identity());
+  // Long surfaces use submeshes; skip their off-map sections in the shadow pass
+  // too. Do not cull instance sources here: their instances can be elsewhere.
+  shadows.customAllowRendering = subMesh => !subMesh.getMesh().metadata?.chunkedSurface || subMesh.isInFrustum(shadowPlanes);
+  const shadowMap = shadows.getShadowMap()!;
+  const visibility = createCourseVisibility(worldMeshes, shadowMap.renderList ?? [], scene.meshes.slice(worldMeshes.length));
+  visibility.update(course.definition.startZ);
+  scene.getActiveMeshCandidates = () => visibility.candidates;
+  const visibleCasters: AbstractMesh[] = [];
+  const instanceSources = new Set(worldMeshes.filter(mesh => mesh instanceof Mesh && mesh.instances.length > 0));
+  shadowMap.getCustomRenderList = () => {
+    visibleCasters.length = 0;
+    for (const mesh of visibility.casters) {
+      // Sources must precede their surviving instances even when the source's
+      // own placement is outside the light frustum. Matrices are updated by
+      // the main scene's candidate pass before the shadow map is rendered.
+      if (instanceSources.has(mesh) || mesh.isInFrustum(shadowPlanes)) visibleCasters.push(mesh);
+    }
+    return visibleCasters;
+  };
+  // Aiming intersects the water plane directly; Babylon mesh picking is unused.
+  scene.skipPointerMovePicking = true; scene.skipPointerDownPicking = true; scene.skipPointerUpPicking = true;
   const pipeline = new DefaultRenderingPipeline('look', true, scene, [camera]);
   pipeline.samples = Math.min(quality.samples, engine.getCaps().maxMSAASamples); pipeline.fxaaEnabled = pipeline.samples < 2;
   pipeline.imageProcessingEnabled = true; pipeline.imageProcessing.toneMappingEnabled = true;
@@ -88,10 +115,10 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
   pipeline.bloomKernel = look.bloomKernel; pipeline.bloomScale = look.bloomScale;
   let time = 0, lastX = 0, lastZ = course.definition.startZ, firstFrame = true, disposed = false;
   let wasCrashing = false, crashCharacterTime = 0;
-  const waterPlane = new Plane(0, 1, 0, 0);
+  const waterPlane = new Plane(0, 1, 0, 0), cameraTarget = Vector3.Zero();
   const setStartCamera = () => {
     camera.position.set(0, 18, course.definition.startZ - 14);
-    camera.setTarget(new Vector3(0, 0, course.definition.startZ + 6));
+    camera.setTarget(cameraTarget.set(0, 0, course.definition.startZ + 6));
     sun.position.set(-sunDir.x * 55, -sunDir.y * 55, course.definition.startZ + 10 - sunDir.z * 55);
   };
   setStartCamera();
@@ -105,7 +132,7 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
       const portrait = engine.getRenderWidth() / engine.getRenderHeight() < 0.8;
       camera.fovMode = portrait ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
       camera.fov = portrait ? 0.6 : 0.78; camera.position.set(lastX + (portrait ? 0 : 3.1), 18, lastZ - 14);
-      camera.setTarget(new Vector3(lastX, 0, lastZ + (portrait ? 5 : 6)));
+      camera.setTarget(cameraTarget.set(lastX, 0, lastZ + (portrait ? 5 : 6)));
       sun.position.set(lastX - sunDir.x * 55, -sunDir.y * 55, lastZ + 10 - sunDir.z * 55);
       if (state.crashTime !== null && !wasCrashing) {
         wasCrashing = true; crashCharacterTime = time; pop.start(character.rider);
@@ -118,6 +145,8 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
         while (remaining > 0) { const step = Math.min(0.05, remaining); pop.update(step); remaining -= step; }
       }
       world.update(time, state.elapsed, state.checkpoint ? state.respawnZ : course.definition.startZ, state.z, animationDt);
+      visibility.update(lastZ);
+      Frustum.GetPlanesToRef(shadows.getTransformMatrix(), shadowPlanes);
       scene.render();
     },
     aimAt(clientX, clientY) {

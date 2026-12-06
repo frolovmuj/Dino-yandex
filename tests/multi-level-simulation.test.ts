@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, startGame, stepGame, returnToCheckpoint } from '../src/game/simulation.ts';
-import { DESERT_LEVEL, JUNGLE_LEVEL, WINTER_LEVEL, LEVELS } from '../src/levels/index.ts';
+import { DESERT_LEVEL, WINTER_LEVEL, LEVELS } from '../src/levels/index.ts';
 
 const idle = { aimX: 0, aimZ: 1, thrust: false };
 
@@ -52,8 +52,8 @@ test('spawn, checkpoint, and finish use the supplied course', () => {
 });
 
 test('wrong course cannot mutate state', () => {
-  const state = createGame(JUNGLE_LEVEL.course);
-  startGame(state, JUNGLE_LEVEL.course);
+  const state = createGame(WINTER_LEVEL.course);
+  startGame(state, WINTER_LEVEL.course);
   const before = structuredClone(state);
   assert.throws(() => stepGame(state, idle, 1 / 120, DESERT_LEVEL.course), Error);
   assert.deepEqual(state, before);
@@ -62,13 +62,13 @@ test('wrong course cannot mutate state', () => {
 });
 
 test('changing one course does not change another state', () => {
-  const jungle = createGame(JUNGLE_LEVEL.course), winter = createGame(WINTER_LEVEL.course);
-  startGame(jungle, JUNGLE_LEVEL.course);
+  const desert = createGame(DESERT_LEVEL.course), winter = createGame(WINTER_LEVEL.course);
+  startGame(desert, DESERT_LEVEL.course);
   startGame(winter, WINTER_LEVEL.course);
   const before = structuredClone(winter);
-  stepGame(jungle, { ...idle, thrust: true }, 1 / 120, JUNGLE_LEVEL.course);
+  stepGame(desert, { ...idle, thrust: true }, 1 / 120, DESERT_LEVEL.course);
   assert.deepEqual(winter, before);
-  assert.equal(jungle.levelId, 'jungle');
+  assert.equal(desert.levelId, 'desert');
   assert.equal(winter.levelId, 'winter');
 });
 
@@ -89,6 +89,5 @@ test('current is per course and ready or paused states do not move', () => {
     assert.deepEqual(state, pausedSnapshot, `${level.id} paused state is stationary`);
     state.phase = paused.phase;
   }
-  assert.ok(states[1].state.vz > states[0].state.vz, 'jungle current exceeds desert');
-  assert.ok(states[2].state.vz > states[1].state.vz, 'winter current exceeds jungle');
+  assert.ok(states[1].state.vz > states[0].state.vz, 'winter current exceeds desert');
 });

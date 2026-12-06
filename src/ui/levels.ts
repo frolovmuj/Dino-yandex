@@ -22,14 +22,18 @@ export function mountLevelPicker(
     name.textContent = `${String(level.order).padStart(2, '0')} · ${level.regionLabel}`;
     let reason = button.querySelector<HTMLElement>('.level-lock-reason');
     if (!reason) { reason = document.createElement('small'); reason.className = 'level-lock-reason'; button.append(reason); }
-    reason.textContent = 'Пройди предыдущий уровень';
+    reason.textContent = '';
+    reason.hidden = true;
     buttons.set(level.id, button);
+  }
+  for (const button of root.querySelectorAll<HTMLElement>('[data-level-id]')) {
+    if (!buttons.has(button.dataset.levelId as LevelId)) button.remove();
   }
   const click = (event: Event) => {
     const button = (event.target as Element).closest<HTMLButtonElement>('[data-level-id]');
     if (!button || button.disabled || !root.contains(button)) return;
     const id = button.dataset.levelId;
-    if (id === 'desert' || id === 'jungle' || id === 'winter') onSelect(id);
+    if (id === 'desert' || id === 'winter') onSelect(id);
   };
   root.addEventListener('click', click);
   return {
@@ -38,15 +42,15 @@ export function mountLevelPicker(
         const unlocked = isUnlocked(progress, id);
         button.disabled = loading || !unlocked;
         button.setAttribute('aria-pressed', String(id === selected));
-        button.title = loading ? 'Загрузка маршрута…' : unlocked ? `Выбрать маршрут: ${button.textContent}` : 'Пройди предыдущий уровень';
+        button.title = loading ? 'Загрузка маршрута…' : unlocked ? `Выбрать маршрут: ${button.textContent}` : '';
         button.dataset.completed = String(progress.levels[id].completed);
         const reason = button.querySelector<HTMLElement>('.level-lock-reason');
         if (reason) {
           const migrated = progress.levels[id].completed && progress.levels[id].bestTime === null;
-          reason.textContent = migrated ? 'Рекорд ещё не установлен' : 'Пройди предыдущий уровень';
-          reason.hidden = loading || (unlocked && !migrated);
+          reason.textContent = migrated ? 'Рекорд ещё не установлен' : '';
+          reason.hidden = loading || !migrated;
         }
-        button.setAttribute('aria-label', `${button.querySelector('.level-option-name')?.textContent ?? id}${unlocked ? '' : ', Пройди предыдущий уровень'}`);
+        button.setAttribute('aria-label', `${button.querySelector('.level-option-name')?.textContent ?? id}${unlocked ? '' : ', недоступно'}`);
       }
     },
     dispose() { root.removeEventListener('click', click); },
@@ -71,11 +75,11 @@ export function renderLevelHud(level: LevelDefinition, reachedZ: number): void {
   for (const z of checkpoints) {
     const marker = document.createElement('i');
     marker.className = 'route-checkpoint';
+    marker.setAttribute('aria-hidden', 'true');
     marker.classList.toggle('reached', z <= reachedZ);
     marker.style.left = `${(z - startZ) / (finishZ - startZ) * 100}%`;
     track.insertBefore(marker, document.getElementById('route-dino'));
   }
   const label = document.getElementById('checkpoint-label');
-  if (label) label.textContent = checkpoints.length === 1 ? 'ЧЕКПОИНТ'
-    : `ФЛАГИ ${checkpoints.filter(z => z <= reachedZ).length}/${checkpoints.length}`;
+  if (label) label.textContent = `ФЛАГИ ${checkpoints.filter(z => z <= reachedZ).length}/${checkpoints.length}`;
 }
