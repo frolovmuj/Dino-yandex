@@ -32,7 +32,7 @@ test('legacy two-level progress unlocks winter after desert and drops removed ju
     desert: { completed: true, bestTime: 60 }, jungle: { completed: true, bestTime: 70 }, winter: { completed: false, bestTime: null },
   } });
   const result = loadProgress({ getItem: key => key.endsWith('v1') ? old : '{', setItem() {} });
-  assert.equal(result.version, 3);
+  assert.equal(result.version, 4);
   assert.deepEqual(result.levels.desert, { completed: true, bestTime: null, courseRevision: 3 });
   assert.deepEqual(result.levels.winter, { completed: false, bestTime: null, courseRevision: 4 });
 });

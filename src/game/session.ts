@@ -1,5 +1,7 @@
-import { isUnlocked, nextLevelId, recordFinish } from './campaign.ts';
+import { grantRewardedCoins, isUnlocked, nextLevelId, purchaseSkin, selectSkin as chooseSkin, settleFinish } from './campaign.ts';
 import type { CampaignProgress } from './campaign.ts';
+import type { RunRewardBreakdown } from './campaign.ts';
+import { addCoins, ECONOMY } from './economy.ts';
 import { createGame, startGame } from './simulation.ts';
 import type { GameState } from './simulation.ts';
 import { getLevel } from '../levels/index.ts';
@@ -8,7 +10,7 @@ import type { LevelDefinition, LevelId } from '../levels/types.ts';
 export type SessionDependencies = {
   loadLevel(level: LevelDefinition): Promise<void>;
   resetTransientState(): void;
-  persist(progress: CampaignProgress): boolean;
+  persist(progress: CampaignProgress): boolean | Promise<boolean>;
   reportError(message: string): void;
 };
 
@@ -17,11 +19,16 @@ export type GameSession = {
   readonly level: LevelDefinition;
   readonly progress: CampaignProgress;
   readonly loading: boolean;
+  readonly lastSaveSucceeded: boolean;
   start(): void;
   returnToMenu(): void;
   selectLevel(id: LevelId): Promise<boolean>;
   nextLevel(): Promise<boolean>;
-  completeRun(): void;
+  completeRun(): RunRewardBreakdown | null;
+  collectCheckpointRewards(): number;
+  purchaseSkin(id: string): 'purchased' | 'purchased-unsaved' | 'unknown' | 'owned' | 'insufficient';
+  selectSkin(id: string): 'selected' | 'unknown';
+  grantRewardedCoins(now: number): boolean;
 };
 
 export function createSession(
@@ -38,18 +45,67 @@ export function createSession(
   let currentState = createGame(currentLevel.course);
   let isLoading = false;
   let runCompleted = false;
+  let claimedCheckpoints = new Set<number>();
+  let runCheckpointCoins = 0;
+  let lastSaveSucceeded = true;
+
+  function persistCurrent(): boolean {
+    try {
+      const result = dependencies.persist(currentProgress);
+      if (typeof result !== 'boolean') {
+        lastSaveSucceeded = true;
+        void result.then(saved => {
+          lastSaveSucceeded = saved;
+          if (!saved) dependencies.reportError('Изменения действуют в этой сессии, но не удалось сохранить профиль');
+        }, () => {
+          lastSaveSucceeded = false;
+          dependencies.reportError('Изменения действуют в этой сессии, но не удалось сохранить профиль');
+        });
+        return true;
+      }
+      if (!result) { lastSaveSucceeded = false; dependencies.reportError('Изменения действуют в этой сессии, но не удалось сохранить профиль'); return false; }
+      lastSaveSucceeded = true;
+      return true;
+    } catch {
+      lastSaveSucceeded = false;
+      dependencies.reportError('Изменения действуют в этой сессии, но не удалось сохранить профиль');
+      return false;
+    }
+  }
+
+  function collectCheckpointRewards(persist: boolean): number {
+    if (currentState.phase !== 'playing' && currentState.phase !== 'finished') return 0;
+    const checkpoints = currentLevel.course.checkpoints;
+    const reachedZ = currentState.checkpoint ? currentState.respawnZ : currentLevel.course.definition.startZ - 1;
+    let collected = 0;
+    for (let i = 0; i < checkpoints.length; i++) {
+      if (checkpoints[i] <= reachedZ && !claimedCheckpoints.has(i)) {
+        claimedCheckpoints.add(i);
+        collected += ECONOMY.rewards[currentLevel.id].checkpoint;
+      }
+    }
+    if (collected > 0) {
+      currentProgress = { ...currentProgress, coins: addCoins(currentProgress.coins, collected) };
+      runCheckpointCoins = addCoins(runCheckpointCoins, collected);
+      if (persist) persistCurrent();
+    }
+    return collected;
+  }
 
   return {
     get state() { return currentState; },
     get level() { return currentLevel; },
     get progress() { return currentProgress; },
     get loading() { return isLoading; },
+    get lastSaveSucceeded() { return lastSaveSucceeded; },
 
     start() {
       if (isLoading || (currentState.phase !== 'ready' && currentState.phase !== 'finished')) return;
       dependencies.resetTransientState();
       startGame(currentState, currentLevel.course);
       runCompleted = false;
+      claimedCheckpoints = new Set();
+      runCheckpointCoins = 0;
     },
 
     returnToMenu() {
@@ -57,6 +113,8 @@ export function createSession(
       dependencies.resetTransientState();
       currentState = createGame(currentLevel.course);
       runCompleted = false;
+      claimedCheckpoints = new Set();
+      runCheckpointCoins = 0;
     },
 
     async selectLevel(id) {
@@ -68,6 +126,8 @@ export function createSession(
       if (targetLevel.id === currentLevel.id) {
         currentState = createGame(targetLevel.course);
         runCompleted = false;
+        claimedCheckpoints = new Set();
+        runCheckpointCoins = 0;
         return true;
       }
 
@@ -77,6 +137,8 @@ export function createSession(
         currentLevel = targetLevel;
         currentState = createGame(targetLevel.course);
         runCompleted = false;
+        claimedCheckpoints = new Set();
+        runCheckpointCoins = 0;
         isLoading = false;
         return true;
       } catch (error) {
@@ -94,16 +156,41 @@ export function createSession(
     },
 
     completeRun() {
-      if (currentState.phase !== 'finished' || runCompleted) return;
+      if (currentState.phase !== 'finished' || runCompleted) return null;
       runCompleted = true;
-      currentProgress = recordFinish(currentProgress, currentLevel.id, currentState.elapsed);
-      try {
-        if (!dependencies.persist(currentProgress)) {
-          dependencies.reportError('Прогресс открыт, но не удалось сохранить его в этом браузере');
-        }
-      } catch {
-        dependencies.reportError('Прогресс открыт, но не удалось сохранить его в этом браузере');
-      }
+      collectCheckpointRewards(false);
+      const result = settleFinish(currentProgress, currentLevel.id, currentState.elapsed, currentState.respawns, runCheckpointCoins);
+      currentProgress = result.progress;
+      persistCurrent();
+      return result.rewards;
+    },
+
+    collectCheckpointRewards() {
+      return collectCheckpointRewards(true);
+    },
+
+    purchaseSkin(id) {
+      const purchase = purchaseSkin(currentProgress, id);
+      if (!purchase.ok) return purchase.reason ?? 'unknown';
+      currentProgress = purchase.progress;
+      return persistCurrent() ? 'purchased' : 'purchased-unsaved';
+    },
+
+    selectSkin(id) {
+      const choice = chooseSkin(currentProgress, id);
+      if (!choice.ok) return 'unknown';
+      if (choice.progress.selectedSkinId === currentProgress.selectedSkinId) return 'selected';
+      currentProgress = choice.progress;
+      persistCurrent();
+      return 'selected';
+    },
+
+    grantRewardedCoins(now) {
+      const next = grantRewardedCoins(currentProgress, now);
+      if (!next) return false;
+      currentProgress = next;
+      persistCurrent();
+      return true;
     },
   };
 }

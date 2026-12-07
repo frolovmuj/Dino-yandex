@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f0e4" />
+    <meta name="description" content="Предпросмотр семи code-native тематических скинов динозавра DINO DRIFT." />
+    <title>Тематические скины · DINO DRIFT</title>
+    <link rel="stylesheet" href="/src/preview/skin-preview.css" />
+  </head>
+  <body>
+    <main class="preview-page">
+      <header class="page-header">
+        <a class="back-link" href="/" aria-label="Вернуться в игру">← DINO DRIFT</a>
+        <span class="preview-pill">7 СКИНОВ · ТОЛЬКО ПРЕДПРОСМОТР · В ИГРУ НЕ ДОБАВЛЕНЫ</span>
+        <h1>Выбери свой образ</h1>
+        <p>Новые тематические персонажи поверх знакомой модели.</p>
+      </header>
+
+      <section class="gallery-layout" aria-label="Галерея тематических скинов">
+        <article class="viewer-card" aria-live="polite">
+          <div class="viewer-heading">
+          <div><span id="skin-index" class="skin-index">ВАРИАНТ 01 ИЗ 07</span><h2 id="skin-name">Черничный</h2></div>
+            <p id="skin-description">Загружаем 3D-предпросмотр…</p>
+          </div>
+          <div id="skin-feature-tags" class="feature-tags" aria-label="Особенности скина"></div>
+          <div class="canvas-frame"><canvas id="skin-preview-canvas" data-skin-id="blueberry" data-ready="false" aria-label="Трёхмерный предпросмотр скина Черничный"></canvas></div>
+          <div class="viewer-controls">
+            <span>Потяни, чтобы повернуть · Колесо — масштаб</span>
+            <div class="skin-actions"><button id="skin-view" type="button" data-angle="front">Вид сзади</button><button id="skin-reset" type="button">Сбросить ракурс</button></div>
+          </div>
+          <p id="preview-status" class="preview-status" role="status">Подготавливаем 3D-сцену…</p>
+        </article>
+
+        <aside class="catalog-card">
+          <div class="catalog-heading"><h2>Коллекция</h2><span>7</span></div>
+          <div id="skin-catalog" class="skin-catalog" role="group" aria-label="Выбрать скин"></div>
+          <p class="catalog-note">Выбор меняет только этот предпросмотр.</p>
+        </aside>
+      </section>
+      <p class="page-note">Эта галерея отдельна от игры. Скины пока не добавлены в игру и не сохраняются в профиле.</p>
+    </main>
+    <script type="module" src="/src/preview/skin-preview.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "checked": [
+    "blueberry: front, back and reset render",
+    "watermelon: front, back and reset render",
+    "captain: front, back and reset render",
+    "volcano: front, back and reset render",
+    "king: front, back and reset render",
+    "mandarin: front, back and reset render",
+    "ice: front, back and reset render",
+    "Rapid switching keeps the last selection and one active scene",
+    "Drag and camera reset work after switching skins",
+    "Mobile deep link, selection and layout work"
+  ],
+  "errors": []
+}

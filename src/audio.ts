@@ -48,6 +48,7 @@ export function createAudio() {
       }
     },
     mute() { muted = !muted; if (master && context) master.gain.setTargetAtTime(muted ? 0 : 0.2, context.currentTime, 0.02); return muted; },
+    setMuted(value: boolean) { muted = value; if (master && context) master.gain.setTargetAtTime(muted ? 0 : 0.2, context.currentTime, 0.02); },
     suspend() { previousGain = -1; previousFrequency = -1; if (engineGain && context) engineGain.gain.setValueAtTime(0, context.currentTime); if (context?.state === 'running') void context.suspend().catch(() => {}); },
   };
 }

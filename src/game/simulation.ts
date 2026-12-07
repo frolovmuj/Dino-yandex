@@ -2,18 +2,21 @@ import { hitsWinterHazard } from './winter-hazards.ts';
 import type { CourseRuntime, PendulumHazard, RotatingGate } from '../levels/types.ts';
 import { createFire, stepFire } from './fire.ts';
 import type { FireState } from './fire.ts';
+import type { WinterHazardDefinition } from '../levels/types.ts';
 
 export const MAX_SPEED = 7.2;
 export const ROCK_CRASH_DURATION = 2;
 export const FIXED_STEP = 1 / 120;
 export type Phase = 'ready' | 'playing' | 'paused' | 'finished';
 export type GameEvent = 'none' | 'bump' | 'rock-hit' | 'checkpoint' | 'respawn' | 'finish';
+export type RespawnCause = 'manual' | 'fall' | 'rock' | 'gate' | 'pendulum' | 'hanging-log' | 'crab' | WinterHazardDefinition['kind'];
 export type GameInput = { aimX: number; aimZ: number; thrust: boolean; releaseId?: number };
 export type GameState = {
   phase: Phase; x: number; z: number; vx: number; vz: number;
   aimX: number; aimZ: number; radius: number; elapsed: number;
   fallTime: number | null; crashTime: number | null;
   checkpoint: boolean; respawnZ: number; respawns: number; eventId: number; lastEvent: GameEvent;
+  lastRespawnCause: RespawnCause | null;
   fire: FireState;
   levelId: CourseRuntime['definition']['id'];
 };
@@ -22,7 +25,7 @@ export function createGame(course: CourseRuntime): GameState {
   const { startZ, id } = course.definition;
   return { phase: 'ready', x: course.center(startZ), z: startZ, vx: 0, vz: 0,
     aimX: 0, aimZ: 1, radius: 1.15, elapsed: 0, fallTime: null, crashTime: null, checkpoint: false,
-    respawnZ: course.definition.checkpointZ, respawns: 0, eventId: 0, lastEvent: 'none', fire: createFire(), levelId: id };
+    respawnZ: course.definition.checkpointZ, respawns: 0, eventId: 0, lastEvent: 'none', lastRespawnCause: null, fire: createFire(), levelId: id };
 }
 export function startGame(s: GameState, course: CourseRuntime) { Object.assign(s, createGame(course), { phase: 'playing' }); }
 export function pauseGame(s: GameState) { if (s.phase === 'playing') s.phase = 'paused'; }
@@ -31,14 +34,14 @@ function emit(s: GameState, event: GameEvent) { s.lastEvent = event; s.eventId++
 function assertCourse(s: GameState, course: CourseRuntime) {
   if (s.levelId !== course.definition.id) throw new Error(`State level ${s.levelId} does not match course ${course.definition.id}`);
 }
-export function returnToCheckpoint(s: GameState, course: CourseRuntime) {
+export function returnToCheckpoint(s: GameState, course: CourseRuntime, cause: RespawnCause = 'manual') {
   assertCourse(s, course);
   s.z = s.checkpoint ? s.respawnZ : course.definition.startZ;
   s.x = course.center(s.z); s.vx = 0; s.vz = 0; s.aimX = 0; s.aimZ = 1;
   s.fallTime = null;
   s.crashTime = null;
   s.fire.burning = false; s.fire.intensity = 0;
-  s.respawns++; emit(s, 'respawn');
+  s.respawns++; s.lastRespawnCause = cause; emit(s, 'respawn');
 }
 
 function hitsSegment(s: GameState, hazard: Pick<RotatingGate | PendulumHazard,
@@ -64,12 +67,12 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
     s.elapsed += h;
     if (s.crashTime !== null) {
       s.crashTime += h;
-      if (s.crashTime >= ROCK_CRASH_DURATION) { returnToCheckpoint(s, course); break; }
+      if (s.crashTime >= ROCK_CRASH_DURATION) { returnToCheckpoint(s, course, 'rock'); break; }
       continue;
     }
     if (s.fallTime !== null) {
       s.fallTime += h;
-      if (s.fallTime >= 0.65) { returnToCheckpoint(s, course); break; }
+      if (s.fallTime >= 0.65) { returnToCheckpoint(s, course, 'fall'); break; }
       continue;
     }
     stepFire(s.fire, input.thrust, h, input.releaseId);
@@ -112,13 +115,15 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
         s.checkpoint = true; s.respawnZ = z; emit(s, 'checkpoint');
       }
     }
-    if ((course.definition.winterHazards ?? []).some(hazard =>
-      hitsWinterHazard(hazard, course.center(hazard.z), s.x, s.z, s.radius, s.elapsed)) ||
-      course.gates.some(gate => hitsSegment(s, gate)) ||
-      course.pendulums.some(pendulum => hitsSegment(s, pendulum)) ||
-      course.shuttles.some(shuttle =>
-        Math.hypot(s.x - shuttle.xAt(s.elapsed), s.z - shuttle.z) < s.radius + shuttle.radius)) {
-      returnToCheckpoint(s, course); break;
+    const winterHit = (course.definition.winterHazards ?? []).find(hazard =>
+      hitsWinterHazard(hazard, course.center(hazard.z), s.x, s.z, s.radius, s.elapsed));
+    const gateHit = !winterHit && course.gates.some(gate => hitsSegment(s, gate));
+    const pendulumHit = !winterHit && !gateHit && course.pendulums.find(pendulum => hitsSegment(s, pendulum));
+    const crabHit = !winterHit && !gateHit && !pendulumHit && course.shuttles.some(shuttle =>
+      Math.hypot(s.x - shuttle.xAt(s.elapsed), s.z - shuttle.z) < s.radius + shuttle.radius);
+    if (winterHit || gateHit || pendulumHit || crabHit) {
+      const cause: RespawnCause = winterHit?.kind ?? (gateHit ? 'gate' : pendulumHit ? (pendulumHit.motion === 'hanging-log' ? 'hanging-log' : 'pendulum') : 'crab');
+      returnToCheckpoint(s, course, cause); break;
     }
     if (s.z >= course.definition.finishZ) { s.phase = 'finished'; s.vx = 0; s.vz = 0; s.fire.burning = false; s.fire.intensity = 0; emit(s, 'finish'); break; }
   }

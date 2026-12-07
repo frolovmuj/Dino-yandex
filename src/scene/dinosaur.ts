@@ -4,7 +4,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
 import { Color3 } from '@babylonjs/core/Maths/math.color.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 import type { GameState } from '../game/simulation.ts';
-import { createDinoModel } from './dino-model.ts';
+import { createSkinnedDino } from './dino-skins.ts';
+import type { SkinSelection } from '../game/economy.ts';
 import { createFireEffects } from './fire-effects.ts';
 
 export function createDinosaur(scene: Scene) {
@@ -38,7 +39,8 @@ export function createDinosaur(scene: Scene) {
     strap.parent = raft; strap.position.set(Math.sin(angle) * 1.23, 0.2, Math.cos(angle) * 1.23);
     strap.rotation.y = angle; strap.material = orange;
   }
-  const model = createDinoModel(scene, { color: 0x5fcf6b, hat: true });
+  let selectedSkin: SkinSelection = 'default';
+  let model = createSkinnedDino(scene, selectedSkin);
   model.object.parent = rider; model.object.position.y = 0.34; model.object.scaling.setAll(0.52);
   const fire = createFireEffects(scene, model.mouth);
   const aim = new TransformNode('aim indicator', scene); aim.parent = raft;
@@ -54,6 +56,16 @@ export function createDinosaur(scene: Scene) {
   return {
     root: raft,
     rider,
+    setSkin(id: SkinSelection) {
+      if (selectedSkin === id) return false;
+      fire.setMouth(rider);
+      model.dispose();
+      model = createSkinnedDino(scene, id);
+      model.object.parent = rider; model.object.position.y = 0.34; model.object.scaling.setAll(0.52);
+      fire.setMouth(model.mouth); fire.reset();
+      selectedSkin = id;
+      return true;
+    },
     update(state: GameState, thrust: boolean, dt: number, time: number) {
       const { x, z, aimX, aimZ } = state;
       const speed = Math.hypot(state.vx, state.vz);

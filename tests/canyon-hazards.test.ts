@@ -48,6 +48,7 @@ test('crossing each lip drops the raft and returns it once to the last safe star
     resumeGame(state);
     for (let frame = 0; frame < 120 && !state.respawns; frame++) stepGame(state, idle, FIXED_STEP, course);
     assert.equal(state.respawns, 1);
+    assert.equal(state.lastRespawnCause, 'fall');
     assert.equal(state.fallTime, null);
     const lastFlag = course.checkpoints.filter(z => z <= gap.startZ).at(-1);
     assert.equal(state.z, lastFlag ?? course.definition.startZ);
@@ -126,6 +127,7 @@ test('patrol crabs, swinging totems, pulsing wind, and fast water affect simulat
   crabState.x = crab.xAt(0);
   stepGame(crabState, idle, FIXED_STEP, course);
   assert.equal(crabState.respawns, 1, 'colliding with a patrol crab respawns the raft');
+  assert.equal(crabState.lastRespawnCause, 'crab');
 
   const totem = course.pendulums[0]!;
   const segment = totem.segmentAt(0);
@@ -135,6 +137,7 @@ test('patrol crabs, swinging totems, pulsing wind, and fast water affect simulat
   pendulumState.z = (segment.az + segment.bz) / 2;
   stepGame(pendulumState, idle, FIXED_STEP, course);
   assert.equal(pendulumState.respawns, 1, 'colliding with a swinging totem respawns the raft');
+  assert.equal(pendulumState.lastRespawnCause, 'pendulum');
 
   const blowerIndex = course.definition.blowers!.findIndex(blower => blower.pulse !== undefined);
   const blower = course.definition.blowers![blowerIndex]!;

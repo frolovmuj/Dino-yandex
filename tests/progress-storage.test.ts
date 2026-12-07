@@ -9,10 +9,10 @@ const memory = (entries: Record<string, string> = {}) => {
     setItem: (key: string, value: string) => { values.set(key, value); } } };
 };
 
-test('current two-level progress roundtrips through v3 storage', () => {
+test('current profile roundtrips through v4 storage', () => {
   const { values, storage } = memory();
   const progress = recordFinish(createProgress(), 'desert', 90);
-  assert.equal(PROGRESS_KEY, 'dino-drift.progress.v3');
+  assert.equal(PROGRESS_KEY, 'dino-drift.profile.v4');
   assert.equal(saveProgress(storage, progress), true);
   assert.deepEqual([...values.keys()], [PROGRESS_KEY]);
   assert.deepEqual(loadProgress(storage), progress);
@@ -26,7 +26,7 @@ test('v2 migration preserves desert time and winter completion but resets the ol
   } });
   const { storage } = memory({ 'dino-drift.progress.v2': raw });
   const progress = loadProgress(storage);
-  assert.equal(progress.version, 3);
+  assert.equal(progress.version, 4);
   assert.deepEqual(progress.levels.desert, { completed: true, bestTime: 90, courseRevision: 3 });
   assert.deepEqual(progress.levels.winter, { completed: true, bestTime: null, courseRevision: 4 });
 });

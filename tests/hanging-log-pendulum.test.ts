@@ -38,6 +38,7 @@ test('hanging log crashes on its body and in neutral pose, while planar first-le
     const state = stateAt(elapsed, body.centerX);
     stepGame(state, { aimX: 0, aimZ: 1, thrust: false }, 1 / 120, winter);
     assert.equal(state.respawns, 1);
+    assert.equal(state.lastRespawnCause, 'hanging-log');
   }
   const neutral = createCourse({ ...winter.definition,
     pendulums: winter.definition.pendulums!.map(p => ({ ...p, phase: 0, meanAngle: 0 })) });
@@ -48,6 +49,7 @@ test('hanging log crashes on its body and in neutral pose, while planar first-le
   centerState.levelId = neutral.definition.id;
   stepGame(centerState, { aimX: 0, aimZ: 1, thrust: false }, 1 / 120, neutral);
   assert.equal(centerState.respawns, 1);
+  assert.equal(centerState.lastRespawnCause, 'hanging-log');
   assert.ok(DESERT_LEVEL.course.pendulums.length > 0);
   assert.ok(DESERT_LEVEL.course.pendulums.every(p => (p.motion ?? 'planar') === 'planar'));
   const desert = DESERT_LEVEL.course.pendulums[0];

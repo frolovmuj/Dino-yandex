@@ -13,10 +13,14 @@ export function createInput(canvas: HTMLCanvasElement, aimAt: (x: number, y: num
   };
   canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const aim = aimAt(e.clientX, e.clientY); if (aim) setAim(aim.x, aim.z); } }, options);
   window.addEventListener('keydown', e => {
-    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) space = true; }
+    if (e.code === 'Space') {
+      if (document.querySelector<HTMLDialogElement>('#shop-dialog')?.open) return;
+      e.preventDefault(); if (!e.repeat) space = true;
+    }
   }, options);
   window.addEventListener('keyup', e => {
     if (e.code === 'Space') {
+      if (document.querySelector<HTMLDialogElement>('#shop-dialog')?.open) { space = false; return; }
       const wasHeld = space || thrustPointer !== null;
       space = false;
       if (wasHeld && thrustPointer === null) releaseId++;

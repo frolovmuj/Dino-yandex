@@ -1,0 +1,11 @@
+{
+  "advertisement": {
+    "rewarded": {
+      "disable": false,
+      "placementFallback": "shop_coins",
+      "placements": [
+        { "id": "shop_coins", "playgama": "shop_coins" }
+      ]
+    }
+  }
+}

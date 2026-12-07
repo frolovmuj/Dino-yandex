@@ -1,4 +1,5 @@
 import { Engine } from '@babylonjs/core/Engines/engine.js';
+import type { SkinSelection } from '../game/economy.ts';
 import type { Scene } from '@babylonjs/core/scene.js';
 import { createGame, type GameState } from '../game/simulation.ts';
 import type { LevelDefinition } from '../levels/types.ts';
@@ -12,6 +13,7 @@ export type GameView = Readonly<{
   resize(): void;
   ready(): Promise<void>;
   loadLevel(level: LevelDefinition): Promise<void>;
+  setSkin(id: SkinSelection): void;
   resetRun(): void;
   dispose(): void;
 }>;
@@ -19,6 +21,7 @@ export type GameView = Readonly<{
 export function createView(canvas: HTMLCanvasElement, level: LevelDefinition): GameView {
   const engine = new Engine(canvas, true, { stencil: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
   const quality = qualitySettings(window.location.search);
+  let selectedSkin: SkinSelection = 'default';
   let disposed = false;
   let active: LevelSceneHandle | null = createLevelScene(engine, level, quality);
   let pending: LevelSceneHandle | null = null;
@@ -47,6 +50,7 @@ export function createView(canvas: HTMLCanvasElement, level: LevelDefinition): G
     cancelLoading = cancel;
     let ready: Promise<void>;
     try {
+      candidate.setSkin(selectedSkin);
       candidate.resetRun();
       renderFrame(candidate, createGame(next.course), false, 0);
       ready = candidate.ready();
@@ -85,6 +89,7 @@ export function createView(canvas: HTMLCanvasElement, level: LevelDefinition): G
     resize: resizeRenderer,
     ready() { return active?.ready() ?? Promise.reject(new Error('The view has no active level scene.')); },
     loadLevel,
+    setSkin(id) { selectedSkin = id; active?.setSkin(id); pending?.setSkin(id); },
     resetRun() { active?.resetRun(); },
     dispose() {
       if (disposed) return;

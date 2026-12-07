@@ -46,6 +46,7 @@ export function createFireEffects(scene: Scene, mouth: TransformNode) {
   let t = 0, sparkTimer = 0, sparkIndex = 0, lastAshId = 0, ashOpen = 0;
   const origin = Vector3.Zero(), direction = new Vector3(0, 0, 1), forward = new Vector3(0, 0, 1);
   return {
+    setMouth(next: TransformNode) { mouth = next; flame.parent = next; },
     reset() {
       for (const particle of [...sparks, ...ashes]) { particle.age = 2; particle.mesh.isVisible = false; }
       ashOpen = 0; lastAshId = 0; sparkTimer = 0; flame.setEnabled(false);

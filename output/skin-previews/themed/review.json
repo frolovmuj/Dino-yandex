@@ -1,0 +1,10 @@
+{
+  "checked": [
+    "mandarin: native 3D preview renders",
+    "ice: native 3D preview renders",
+    "Pointer drag rotates the model",
+    "Reset restores the original view without residual orbit movement",
+    "Mobile page stacks both previews without horizontal overflow"
+  ],
+  "errors": []
+}

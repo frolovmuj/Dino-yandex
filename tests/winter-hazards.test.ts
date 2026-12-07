@@ -55,6 +55,7 @@ for (const kind of kinds) test(`${kind}: collision, pause, respawn and local phy
   const hit = createGame(course); hit.phase = 'playing'; hit.elapsed = collisionTime; hit.x = point[0]; hit.z = 40+point[1];
   pauseGame(hit); const before = structuredClone(hit); stepGame(hit, idle, FIXED_STEP, course); assert.deepEqual(hit,before);
   resumeGame(hit); stepGame(hit,idle,FIXED_STEP,course); assert.equal(hit.respawns,1); assert.equal(hit.z,4);
+  assert.equal(hit.lastRespawnCause, kind);
   // Isolated fixture only: initialize before the obstacle, then use stepGame inputs without teleports.
   let successes = 0;
   for (let phase = 0; phase < 8; phase += 0.25) {

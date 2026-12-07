@@ -20,6 +20,7 @@ import '@babylonjs/core/Culling/ray.js';
 import '@babylonjs/core/Rendering/outlineRenderer.js';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
 import type { Engine } from '@babylonjs/core/Engines/engine.js';
+import type { SkinSelection } from '../game/economy.ts';
 import type { GameState } from '../game/simulation.ts';
 import type { LevelDefinition } from '../levels/types.ts';
 import type { QualitySettings } from './look.ts';
@@ -34,6 +35,7 @@ export type LevelSceneHandle = Readonly<{
   scene: Scene;
   render(state: GameState, thrust: boolean, dt: number): void;
   aimAt(clientX: number, clientY: number): { x: number; z: number } | null;
+  setSkin(id: SkinSelection): void;
   resetRun(): void;
   ready(): Promise<void>;
   dispose(): void;
@@ -73,20 +75,21 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
     shadows.addShadowCaster(mesh);
     if (mesh instanceof Mesh) for (const instance of mesh.instances) shadows.addShadowCaster(instance);
   }
-  for (const mesh of character.root.getChildMeshes()) {
-    const opaque = mesh.material && !mesh.material.needAlphaBlending() && !mesh.material.needAlphaTesting();
-    const physical = /^dino-/.test(mesh.name) || ['round wooden deck', 'deck plank', 'life ring', 'orange ring strap', 'nail'].includes(mesh.name);
-    if (physical && opaque && mesh.name !== 'dino-shadow') {
-      shadows.addShadowCaster(mesh, false);
-      mesh.receiveShadows = true;
+  const addCharacterShadows = () => {
+    for (const mesh of character.root.getChildMeshes()) {
+      const opaque = mesh.material && !mesh.material.needAlphaBlending() && !mesh.material.needAlphaTesting();
+      if (opaque && mesh.name !== 'dino-shadow' && !mesh.name.startsWith('flame-') && mesh.name !== 'mouth glow' && mesh.name !== 'flickering flame tongue') {
+        shadows.addShadowCaster(mesh, false); mesh.receiveShadows = true;
+      }
     }
-  }
+  };
+  addCharacterShadows();
   const shadowPlanes = Frustum.GetPlanes(Matrix.Identity());
   // Long surfaces use submeshes; skip their off-map sections in the shadow pass
   // too. Do not cull instance sources here: their instances can be elsewhere.
   shadows.customAllowRendering = subMesh => !subMesh.getMesh().metadata?.chunkedSurface || subMesh.isInFrustum(shadowPlanes);
   const shadowMap = shadows.getShadowMap()!;
-  const visibility = createCourseVisibility(worldMeshes, shadowMap.renderList ?? [], scene.meshes.slice(worldMeshes.length));
+  let visibility = createCourseVisibility(worldMeshes, shadowMap.renderList ?? [], scene.meshes.slice(worldMeshes.length));
   visibility.update(course.definition.startZ);
   scene.getActiveMeshCandidates = () => visibility.candidates;
   const visibleCasters: AbstractMesh[] = [];
@@ -155,6 +158,12 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
       const distance = ray.intersectsPlane(waterPlane); if (distance === null) return null;
       const point = ray.origin.add(ray.direction.scale(distance));
       return { x: point.x - character.root.position.x, z: point.z - character.root.position.z };
+    },
+    setSkin(id) {
+      if (!character.setSkin(id)) return;
+      addCharacterShadows();
+      visibility = createCourseVisibility(worldMeshes, shadowMap.renderList ?? [], scene.meshes.filter(mesh => !worldMeshes.includes(mesh)));
+      visibility.update(lastZ);
     },
     resetRun() { time = 0; lastX = 0; lastZ = course.definition.startZ; firstFrame = true; wasCrashing = false; pop.reset(); setStartCamera(); },
     ready() { return scene.whenReadyAsync(); },

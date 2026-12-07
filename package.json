@@ -18,7 +18,8 @@
     "check:performance": "node scripts/performance-check.mjs"
   },
   "dependencies": {
-    "@babylonjs/core": "^8.0.0"
+    "@babylonjs/core": "^8.0.0",
+    "@playgama/bridge": "^2.5.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

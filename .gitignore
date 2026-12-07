@@ -4,3 +4,4 @@ dist/
 .superpowers/
 artifacts/
 *.log
+.env*.local
