@@ -21,7 +21,9 @@ export function createProgress(): CampaignProgress {
     winter: { completed: false, bestTime: null, courseRevision: 4 },
   }, coins: 0, ownedSkins: [], selectedSkinId: 'default', firstFinishClaimed: { desert: false, winter: false }, adRewardAvailableAt: 0 };
 }
-export function isUnlocked(_progress: CampaignProgress, id: string): id is LevelId { return id === 'desert' || id === 'winter'; }
+export function isUnlocked(progress: CampaignProgress, id: string): id is LevelId {
+  return id === 'desert' || (id === 'winter' && progress.levels.desert.completed);
+}
 
 export function recordFinish(progress: CampaignProgress, id: LevelId, elapsed: number): CampaignProgress {
   if (!isUnlocked(progress, id)) throw new Error(`Level is locked: ${id}`);

@@ -50,9 +50,7 @@
             <h2>ГЛАВНОЕ МЕНЮ</h2>
             <div class="main-menu-actions">
               <button id="start" class="ui-button ui-button--primary menu-main-action">ИГРАТЬ <span aria-hidden="true">➜</span></button>
-              <button id="settings" class="ui-button ui-button--secondary menu-main-action">НАСТРОЙКИ</button>
               <button id="shop-open" class="ui-button ui-button--aqua menu-main-action">МАГАЗИН</button>
-              <button id="about" class="ui-button ui-button--secondary menu-main-action">ОБ ИГРЕ</button>
             </div>
             <div id="level-picker" class="level-picker" aria-label="Выбор маршрута">
               <span class="level-picker-heading">МАРШРУТЫ</span>
@@ -113,6 +111,10 @@
         <p class="shop-note">Собери свою коллекцию. Покупки и выбранный облик сохраняются.</p>
         <div class="shop-wallet">Баланс <strong id="shop-balance">0</strong> ◈</div>
         <div id="shop-status" class="shop-status" role="status" aria-live="polite"></div>
+        <figure class="shop-preview">
+          <canvas id="shop-preview-canvas" aria-label="Предпросмотр динозаврика" tabindex="0"></canvas>
+          <figcaption><strong id="shop-preview-name" aria-live="polite">Стандартный скин</strong><span>Нажми на название скина, чтобы примерить · Потяни, чтобы повернуть</span></figcaption>
+        </figure>
         <div class="shop-ad-row">
           <button id="shop-ad" class="ui-button ui-button--primary" type="button">СМОТРЕТЬ РЕКЛАМУ · +250 ◈</button>
           <span id="shop-ad-countdown" class="shop-ad-countdown" aria-live="polite"></span>

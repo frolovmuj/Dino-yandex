@@ -2,19 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createProgress, isUnlocked, nextLevelId, parseProgress, recordFinish } from '../src/game/campaign.ts';
 
-test('both known routes are unlocked from a fresh campaign and completion is preserved', () => {
+test('winter is locked until desert is completed and completion is preserved', () => {
   const initial = createProgress();
   assert.deepEqual(Object.keys(initial.levels), ['desert', 'winter']);
   assert.equal(isUnlocked(initial, 'desert'), true);
-  assert.equal(isUnlocked(initial, 'winter'), true);
+  assert.equal(isUnlocked(initial, 'winter'), false);
   assert.equal(isUnlocked(initial, 'unknown'), false);
   const afterDesert = recordFinish(initial, 'desert', 90);
   assert.equal(isUnlocked(afterDesert, 'winter'), true);
   assert.equal(nextLevelId('desert'), 'winter');
   assert.equal(nextLevelId('winter'), null);
-  const winterOnly = recordFinish(initial, 'winter', 10);
-  assert.equal(winterOnly.levels.winter.completed, true);
-  assert.equal(winterOnly.levels.desert.completed, false);
+  assert.throws(() => recordFinish(initial, 'winter', 10), /Level is locked/);
   const complete = recordFinish(afterDesert, 'winter', 480);
   assert.equal(complete.levels.winter.completed, true);
   assert.equal(isUnlocked(complete, 'winter'), true);
@@ -38,9 +36,9 @@ test('progress parsing rejects corrupt payloads and tolerates extra fields', () 
     JSON.stringify({ version: 3, levels: { ...empty.levels,
       desert: { completed: true, bestTime: -1, courseRevision: 3 } } }),
   ]) assert.deepEqual(parseProgress(raw), empty, `raw: ${raw}`);
-  const valid = recordFinish(createProgress(), 'winter', 480);
+  const valid = recordFinish(recordFinish(createProgress(), 'desert', 90), 'winter', 480);
   assert.deepEqual(parseProgress(JSON.stringify({ ...valid, extra: true })), valid);
-  assert.equal(parseProgress(JSON.stringify(valid)).levels.desert.completed, false);
+  assert.equal(parseProgress(JSON.stringify(valid)).levels.desert.completed, true);
 });
 
 test('v2 revision 3 desert records survive migration', () => {
@@ -58,4 +56,13 @@ test('unknown versions cannot enter through the legacy v1 fallback', () => {
     winter: { completed: false, bestTime: null },
   } };
   assert.deepEqual(parseProgress(JSON.stringify(unknown)), progress);
+});
+
+ test('saved first-level completion unlocks winter even when an old record was reset', () => {
+  const progress = createProgress();
+  progress.levels.desert.completed = true;
+  assert.equal(isUnlocked(parseProgress(JSON.stringify(progress)), 'winter'), true);
+  const winterOnly = createProgress();
+  winterOnly.levels.winter.completed = true;
+  assert.equal(isUnlocked(parseProgress(JSON.stringify(winterOnly)), 'winter'), false);
 });

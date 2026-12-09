@@ -42,15 +42,15 @@ export function mountLevelPicker(
         const unlocked = isUnlocked(progress, id);
         button.disabled = loading || !unlocked;
         button.setAttribute('aria-pressed', String(id === selected));
-        button.title = loading ? 'Загрузка маршрута…' : unlocked ? `Выбрать маршрут: ${button.textContent}` : '';
+        button.title = loading ? 'Загрузка маршрута…' : unlocked ? `Выбрать маршрут: ${button.querySelector('.level-option-name')?.textContent}` : 'Сначала пройди первый уровень — Каньон';
         button.dataset.completed = String(progress.levels[id].completed);
         const reason = button.querySelector<HTMLElement>('.level-lock-reason');
         if (reason) {
           const migrated = progress.levels[id].completed && progress.levels[id].bestTime === null;
-          reason.textContent = migrated ? 'Рекорд ещё не установлен' : '';
-          reason.hidden = loading || !migrated;
+          reason.textContent = !unlocked ? 'Пройди Каньон' : migrated ? 'Рекорд ещё не установлен' : '';
+          reason.hidden = loading || (unlocked && !migrated);
         }
-        button.setAttribute('aria-label', `${button.querySelector('.level-option-name')?.textContent ?? id}${unlocked ? '' : ', недоступно'}`);
+        button.setAttribute('aria-label', `${button.querySelector('.level-option-name')?.textContent ?? id}${unlocked ? '' : ', недоступно: сначала пройди Каньон'}`);
       }
     },
     dispose() { root.removeEventListener('click', click); },

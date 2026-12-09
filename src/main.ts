@@ -15,6 +15,7 @@ import { createProfileStore } from './platform/profile-store';
 import { createRewardedAdController } from './platform/rewarded-ad';
 import { mountLevelPicker, renderLevelHud } from './ui/levels';
 import { createHud, formatTime } from './ui/hud';
+import { mountShopPreview } from './ui/shop-preview.ts';
 import { skinDefinition } from './game/skins.ts';
 import { ECONOMY, SKIN_IDS } from './game/economy';
 
@@ -51,6 +52,7 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
       },
     });
     const shop = element<HTMLDialogElement>('shop-dialog');
+    const shopPreview = mountShopPreview(shop, element<HTMLCanvasElement>('shop-preview-canvas'), element('shop-preview-name'));
     let adPending = false, returnToShopAfterAd = false, adState = 'closed';
     let hostPaused = bridgeReady ? bridge.platform.isPaused : false;
     let userMuted = false, platformAudioEnabled = bridgeReady ? bridge.platform.isAudioEnabled : true;
@@ -84,10 +86,10 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
         const skin = skinDefinition(id);
         const label = !owned ? `КУПИТЬ · ${price} ◈` : selected ? 'ВЫБРАН' : 'ВЫБРАТЬ';
         const disabled = selected || (!owned && session.progress.coins < price) || adPending;
-        return `<article class="shop-item"><div><h3>${skin.name}</h3><p>${skin.description}</p></div><button type="button" data-skin-id="${id}" ${disabled ? 'disabled' : ''}>${label}</button></article>`;
+        return `<article class="shop-item"><div><h3><button class="shop-skin-name" type="button" data-preview-skin-id="${id}" aria-pressed="${shopPreview.selected === id}">${skin.name}</button></h3><p>${skin.description}</p></div><button type="button" data-skin-id="${id}" ${disabled ? 'disabled' : ''}>${label}</button></article>`;
       });
       const defaultSelected = session.progress.selectedSkinId === 'default';
-      purchasedItems.push(`<article class="shop-item"><div><h3>Стандартный скин</h3><p>Бесплатно · оригинальный облик.</p></div><button type="button" data-skin-id="default" ${defaultSelected || adPending ? 'disabled' : ''}>${defaultSelected ? 'ВЫБРАН' : 'ВЫБРАТЬ'}</button></article>`);
+      purchasedItems.push(`<article class="shop-item"><div><h3><button class="shop-skin-name" type="button" data-preview-skin-id="default" aria-pressed="${shopPreview.selected === 'default'}">Стандартный скин</button></h3><p>Бесплатно · оригинальный облик.</p></div><button type="button" data-skin-id="default" ${defaultSelected || adPending ? 'disabled' : ''}>${defaultSelected ? 'ВЫБРАН' : 'ВЫБРАТЬ'}</button></article>`);
       element('shop-items').innerHTML = purchasedItems.join('');
       updateAdControls();
       if (profileMessage && !element('shop-status').textContent) element('shop-status').textContent = profileMessage;
@@ -234,8 +236,6 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
     for (const action of document.querySelectorAll<HTMLButtonElement>('.placeholder-action')) {
       action.addEventListener('click', () => toast(action.dataset.message ?? 'Эта возможность скоро появится.'));
     }
-    element('settings').addEventListener('click', () => toast('Настройки игры скоро появятся.'));
-    element('about').addEventListener('click', () => toast('DINO DRIFT — маленький дино, большое плавание!'));
     element('music').addEventListener('click', () => toast('Музыка появится в одной из следующих версий.'));
     element('exit').addEventListener('click', () => toast('Чтобы выйти, закрой эту вкладку.'));
     element('solo-mode').addEventListener('click', () => toast('Выбран одиночный заплыв.'));
@@ -284,7 +284,7 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
     function frame(now: number) {
       const state = session.state, level = session.level;
       const dt = Math.min(0.075, Math.max(0, (now - lastFrame) / 1000)); lastFrame = now;
-      const controls = input.read();
+      const controls = input.read(dt);
       if (!session.loading && !adPending && !hostPaused && state.phase === 'playing') {
         accumulator += dt;
         while (accumulator >= FIXED_STEP) {

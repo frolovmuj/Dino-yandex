@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProgress, decodeProgress, grantRewardedCoins, purchaseSkin, selectSkin, settleFinish } from '../src/game/campaign.ts';
+import { createProgress, recordFinish, decodeProgress, grantRewardedCoins, purchaseSkin, selectSkin, settleFinish } from '../src/game/campaign.ts';
 import { createSession } from '../src/game/session.ts';
 import { DESERT_LEVEL, WINTER_LEVEL } from '../src/levels/index.ts';
 import type { CampaignProgress } from '../src/game/campaign.ts';
@@ -49,7 +49,7 @@ test('desert finish settles previously collected checkpoint coins without duplic
 });
 
 test('completeRun collects any crossed checkpoint missed by main and awards winter rates', async () => {
-  const { session } = setup();
+  const { session } = setup(recordFinish(createProgress(), 'desert', 90));
   await session.selectLevel('winter');
   session.start();
   session.state.checkpoint = true;

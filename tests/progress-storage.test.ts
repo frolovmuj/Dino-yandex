@@ -54,11 +54,11 @@ test('v1 migration keeps unlock and completion but discards stale records', () =
 
 test('new winter best time survives save reload and malformed JSON safely falls back', () => {
   const { storage } = memory({ [PROGRESS_KEY]: '{', 'dino-drift.progress.v2': '{' });
-  const progress = recordFinish(createProgress(), 'winter', 480);
+  const progress = recordFinish(recordFinish(createProgress(), 'desert', 90), 'winter', 480);
   saveProgress(storage, progress);
   assert.deepEqual(loadProgress(storage), progress);
   assert.equal(loadProgress(storage).levels.winter.completed, true);
-  assert.equal(loadProgress(storage).levels.desert.completed, false);
+  assert.equal(loadProgress(storage).levels.desert.completed, true);
   assert.deepEqual(loadProgress(memory({ [PROGRESS_KEY]: '{', 'dino-drift.progress.v2': '{' }).storage), createProgress());
 });
 
