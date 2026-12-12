@@ -1,0 +1,146 @@
+[
+  {
+    "levelId": "winter",
+    "quality": "low",
+    "renderSize": [
+      390,
+      844
+    ],
+    "meshes": 7301,
+    "materials": 320,
+    "geometries": 5206,
+    "candidates": 1190,
+    "nearbyShadowCasters": 228,
+    "shadowCasters": 5530,
+    "gpu": {
+      "vendor": "Google Inc. (Apple)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    },
+    "results": [
+      {
+        "z": 4,
+        "motion": false,
+        "shaderCompilations": 0,
+        "transitionCpuMs": [],
+        "activeVertices": 202000,
+        "activeIndices": 1950732,
+        "cpuMaxMs": 4.5999999940395355,
+        "fire": false,
+        "cpuMeanMs": 4.5999999940395355,
+        "cpuP95Ms": 4.5999999940395355,
+        "fps": 59.880239520957105,
+        "frameP95Ms": 16.700000000000273,
+        "drawCalls": 515,
+        "activeMeshes": 376,
+        "candidates": 1009,
+        "nearbyShadowCasters": 266
+      },
+      {
+        "z": 610,
+        "motion": false,
+        "shaderCompilations": 0,
+        "transitionCpuMs": [],
+        "activeVertices": 219614,
+        "activeIndices": 2365353,
+        "cpuMaxMs": 4.700000017881393,
+        "fire": true,
+        "cpuMeanMs": 4.700000017881393,
+        "cpuP95Ms": 4.700000017881393,
+        "fps": 59.880239520957105,
+        "frameP95Ms": 16.700000000000273,
+        "drawCalls": 913,
+        "activeMeshes": 608,
+        "candidates": 1962,
+        "nearbyShadowCasters": 545
+      },
+      {
+        "z": 326,
+        "motion": false,
+        "shaderCompilations": 0,
+        "transitionCpuMs": [],
+        "activeVertices": 217000,
+        "activeIndices": 2742717,
+        "cpuMaxMs": 4.800000011920929,
+        "fire": false,
+        "cpuMeanMs": 4.800000011920929,
+        "cpuP95Ms": 4.800000011920929,
+        "fps": 60.24096385542202,
+        "frameP95Ms": 16.59999999999991,
+        "drawCalls": 650,
+        "activeMeshes": 463,
+        "candidates": 2034,
+        "nearbyShadowCasters": 618
+      },
+      {
+        "z": 1200,
+        "motion": false,
+        "shaderCompilations": 0,
+        "transitionCpuMs": [],
+        "activeVertices": 77986,
+        "activeIndices": 962754,
+        "cpuMaxMs": 3.199999988079071,
+        "fire": false,
+        "cpuMeanMs": 3.199999988079071,
+        "cpuP95Ms": 3.199999988079071,
+        "fps": 59.88023952095874,
+        "frameP95Ms": 16.699999999999818,
+        "drawCalls": 332,
+        "activeMeshes": 104,
+        "candidates": 1190,
+        "nearbyShadowCasters": 228
+      }
+    ],
+    "format": "portrait",
+    "visibility": [
+      {
+        "z": 4,
+        "optimizedActive": 376,
+        "referenceActive": 376,
+        "differentChannels": 0,
+        "maxDifference": 0,
+        "redRange": 242
+      },
+      {
+        "z": 31.9,
+        "optimizedActive": 415,
+        "referenceActive": 415,
+        "differentChannels": 0,
+        "maxDifference": 0,
+        "redRange": 238
+      },
+      {
+        "z": 32.1,
+        "optimizedActive": 415,
+        "referenceActive": 415,
+        "differentChannels": 0,
+        "maxDifference": 0,
+        "redRange": 238
+      },
+      {
+        "z": 200,
+        "optimizedActive": 566,
+        "referenceActive": 566,
+        "differentChannels": 0,
+        "maxDifference": 0,
+        "redRange": 243
+      },
+      {
+        "z": 610,
+        "optimizedActive": 587,
+        "referenceActive": 587,
+        "differentChannels": 0,
+        "maxDifference": 0,
+        "redRange": 240
+      },
+      {
+        "z": 1200,
+        "optimizedActive": 104,
+        "referenceActive": 104,
+        "differentChannels": 0,
+        "maxDifference": 0,
+        "redRange": 227
+      }
+    ]
+  }
+]

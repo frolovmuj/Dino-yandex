@@ -4,7 +4,20 @@
       "disable": false,
       "placementFallback": "shop_coins",
       "placements": [
-        { "id": "shop_coins", "playgama": "shop_coins" }
+        {
+          "id": "shop_coins",
+          "playgama": "shop_coins"
+        }
+      ]
+    },
+    "interstitial": {
+      "disable": false,
+      "placementFallback": "run_break",
+      "placements": [
+        {
+          "id": "run_break",
+          "playgama": "run_break"
+        }
       ]
     }
   }

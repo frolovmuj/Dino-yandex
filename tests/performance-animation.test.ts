@@ -20,33 +20,31 @@ test('allocation-free house lights keep their base colors and reuse emissive col
   } finally { scene.dispose(); engine.dispose(); }
 });
 
-test('audio skips unchanged automation and all updates while suspended, then restores fire on resume', () => {
-  const original = globalThis.AudioContext;
-  const events: string[] = [];
-  const parameter = (name: string) => ({ value: 0,
-    setTargetAtTime() { events.push(name); }, setValueAtTime() {},
-  });
-  class Context {
-    state = 'running'; currentTime = 0; sampleRate = 8; destination = {};
-    createGain() { return { gain: parameter('gain'), connect() {} }; }
-    createBiquadFilter() { return { type: '', frequency: parameter('frequency'), connect() {} }; }
-    createBuffer() { return { getChannelData: () => new Float32Array(8) }; }
-    createBufferSource() { return { buffer: null, loop: false, connect() {}, start() {} }; }
-    async suspend() { this.state = 'suspended'; }
-    async resume() { this.state = 'running'; }
+test('sample audio stays silent before input, pauses during suspension, and honors mute on resume', () => {
+  const original = globalThis.Audio;
+  const clips: { paused: boolean; muted: boolean; src: string }[] = [];
+  class Clip {
+    paused = true; muted = false; currentTime = 0; volume = 0; loop = false;
+    src: string;
+    constructor(src: string) { this.src = src; clips.push(this); }
+    async play() { this.paused = false; }
+    pause() { this.paused = true; }
   }
-  globalThis.AudioContext = Context as unknown as typeof AudioContext;
+  globalThis.Audio = Clip as unknown as typeof Audio;
   try {
-    const audio = createAudio(); audio.unlock(); audio.update(true, 0.5);
-    assert.deepEqual(events, ['gain', 'frequency']);
-    for (let i = 0; i < 120; i++) audio.update(true, 0.5);
-    assert.equal(events.length, 2);
+    const audio = createAudio();
+    audio.update(true, 0.5); audio.effect('checkpoint');
+    assert.ok(clips.every(clip => clip.paused), 'no playback before the first gesture');
+    audio.unlock();
+    assert.ok(clips.some(clip => clip.src.endsWith('river-music.mp3') && !clip.paused));
+    audio.effect('checkpoint');
+    assert.ok(clips.some(clip => clip.src.endsWith('checkpoint.mp3') && !clip.paused));
     audio.suspend();
-    for (let i = 0; i < 120; i++) audio.update(false, 0);
-    assert.equal(events.length, 2, 'suspended audio must not accumulate scheduled events');
-    audio.unlock(); audio.update(true, 0.5);
-    assert.deepEqual(events, ['gain', 'frequency', 'gain', 'frequency']);
-    audio.mute(); audio.update(true, 0.5);
-    assert.equal(events.at(-1), 'gain');
-  } finally { globalThis.AudioContext = original; }
+    audio.update(true, 0.5);
+    assert.ok(clips.every(clip => clip.paused), 'background and ad pauses stop all clips');
+    audio.setMuted(true); audio.unlock();
+    assert.ok(clips.every(clip => clip.paused && clip.muted), 'platform mute survives resume');
+    audio.setMuted(false);
+    assert.ok(clips.some(clip => !clip.paused && !clip.muted));
+  } finally { globalThis.Audio = original; }
 });

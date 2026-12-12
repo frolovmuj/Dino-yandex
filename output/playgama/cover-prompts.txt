@@ -1,0 +1,9 @@
+Built-in imagegen, using docs/media/cover.jpg as the reference.
+Portrait: Adapt existing Dino Drift cover to a 9:16 composition, preserving the green cartoon dinosaur, round wooden raft, flame propulsion, sunny canyon river and outlined illustration style. Extend the river and canyon vertically. Fully visible dinosaur and raft, no text or new gameplay objects. Normalized to 1080x1920.
+Square: Adapt existing Dino Drift cover to a 1:1 composition. Preserve dinosaur and raft, flame left, cheerful sunny river and thick outlines. Face and raft dominate center, fully visible. No text or extra characters. Normalized to 800x800.
+Landscape: Existing docs/media/cover.jpg resized to 1920x1080.
+
+Final files:
+/Users/trembachev/Documents/yandex-games/output/playgama/square.png
+/Users/trembachev/Documents/yandex-games/output/playgama/portrait.png
+/Users/trembachev/Documents/yandex-games/output/playgama/landscape.jpg

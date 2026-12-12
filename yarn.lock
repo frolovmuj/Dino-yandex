@@ -7,15 +7,15 @@
   resolved "https://registry.npmjs.org/@babylonjs/core/-/core-8.56.2.tgz"
   integrity sha512-UShs1pt8tSTLYOoITWclXPNrUZUpuHvB2Ur2L1D+uM8c9qaAYOi9gjkurOkQwIlbPGqwQHWImGEyiyix0mQ1dg==
 
-"@esbuild/win32-x64@0.28.2":
+"@esbuild/darwin-arm64@0.28.2":
   version "0.28.2"
-  resolved "https://registry.npmjs.org/@esbuild/win32-x64/-/win32-x64-0.28.2.tgz"
-  integrity sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g==
+  resolved "https://registry.npmjs.org/@esbuild/darwin-arm64/-/darwin-arm64-0.28.2.tgz"
+  integrity sha512-n4KqkOQrraxHJcgjM1RvwbigfQKIKJVpM7xp+KsxiyUSrRdIXnt73VhrPAx0fV44hgfmIVKjxMN9J1t5jySVkw==
 
-"@playgama/bridge@^2.5.1":
-  version "2.5.1"
-  resolved "https://registry.npmjs.org/@playgama/bridge/-/bridge-2.5.1.tgz"
-  integrity sha512-6JWMitDOQPoMIzOwyYFcivfXHBz8ZbCo+zzPUK13KXWbxAVQ1IxrLeNr5o99at2MvmmjvUMBd7+oh5OH5VInvQ==
+"@playgama/bridge@^2.5.2":
+  version "2.5.2"
+  resolved "https://registry.npmjs.org/@playgama/bridge/-/bridge-2.5.2.tgz"
+  integrity sha512-CFTyxfck8DtySG7EdFsoCNG+0duQ5MLsmiX9T1HPo41E6pb8tIbPJX7N/KBnUgfRJoQ8BDPAvr9RCOERCJQRaw==
 
 "@playwright/test@^1.65.1":
   version "1.65.1"
@@ -24,15 +24,10 @@
   dependencies:
     playwright "1.65.1"
 
-"@rollup/rollup-win32-x64-gnu@4.68.9":
+"@rollup/rollup-darwin-arm64@4.68.9":
   version "4.68.9"
-  resolved "https://registry.npmjs.org/@rollup/rollup-win32-x64-gnu/-/rollup-win32-x64-gnu-4.68.9.tgz"
-  integrity sha512-xbFrHua9IPguaCF7I2bRiebq/OGdIJbHbTUruHMrVD91CcIxhNRpkl2JAiGEPpPaqW7hJLUbroXQ07Kde/ziGg==
-
-"@rollup/rollup-win32-x64-msvc@4.68.9":
-  version "4.68.9"
-  resolved "https://registry.npmjs.org/@rollup/rollup-win32-x64-msvc/-/rollup-win32-x64-msvc-4.68.9.tgz"
-  integrity sha512-7xXs09Zvhwb0aaVJQ+t+NZYp/G7SMKxt+0BVsoNVP1ckLsTxazNBeqL8b91STBOOPj0o/6NEGLXnFaICm9Yi5Q==
+  resolved "https://registry.npmjs.org/@rollup/rollup-darwin-arm64/-/rollup-darwin-arm64-4.68.9.tgz"
+  integrity sha512-tkqdvGDK6pmcd419n4zHSFkJcnEIuluYKZArnzWq+O02RYe5jymtAF/c92VP6/JR9nawrV6+LC23GhSPeNZUmA==
 
 "@types/estree@^1.0.10":
   version "1.0.11"
@@ -75,6 +70,11 @@ fdir@^6.5.0:
   version "6.5.0"
   resolved "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz"
   integrity sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==
+
+fsevents@~2.3.2, fsevents@~2.3.3:
+  version "2.3.3"
+  resolved "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz"
+  integrity sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==
 
 nanoid@^3.3.20:
   version "3.3.20"

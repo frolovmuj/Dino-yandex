@@ -1,0 +1,42 @@
+{
+  "applicationId": "cmxgc1fam069olc0h1953bg9f",
+  "archiveId": "cmxgdd7m8001slk0hvuqy75h3",
+  "version": "0.2.0",
+  "bridgeVersion": "2.5.2",
+  "buildCheck": "PASSED",
+  "qualificationPublication": "HELD_FOR_MANUAL_TESTING",
+  "assets": {
+    "dino-drift-0.2.0.zip": "/Users/trembachev/Documents/yandex-games/output/playgama/dino-drift-0.2.0.zip",
+    "square.png": "/Users/trembachev/Documents/yandex-games/output/playgama/square.png",
+    "portrait.png": "/Users/trembachev/Documents/yandex-games/output/playgama/portrait.png",
+    "landscape.jpg": "/Users/trembachev/Documents/yandex-games/output/playgama/landscape.jpg",
+    "screenshot-1.png": "/Users/trembachev/Documents/yandex-games/output/playgama/screenshot-1.png",
+    "screenshot-2.png": "/Users/trembachev/Documents/yandex-games/output/playgama/screenshot-2.png",
+    "screenshot-3.png": "/Users/trembachev/Documents/yandex-games/output/playgama/screenshot-3.png",
+    "dino-drift-trailer.mp4": "/Users/trembachev/Documents/yandex-games/output/playgama/dino-drift-trailer.mp4",
+    "cover-prompts.txt": "/Users/trembachev/Documents/yandex-games/output/playgama/cover-prompts.txt",
+    "preflight.md": "/Users/trembachev/Documents/yandex-games/output/playgama/preflight.md"
+  },
+  "qaUrl": "https://developer.playgama.com/qa-tool/cmxgdd7m8001slk0hvuqy75h3",
+  "media": {
+    "square": "cmxgctgzz051lky0ht3ocsq23",
+    "portrait": "cmxgcv1m8053fky0hjliv2648",
+    "landscape": "cmxgcvxhn07gtlc0h914iiblw",
+    "screenshots": [
+      "cmxgdkoy9009qlk0hmyqbnmyl",
+      "cmxgdl8fe00aglk0hsqju3ray",
+      "cmxgdllmd00azlk0hd99g24je"
+    ],
+    "trailer": "cmxgdnjem00fykc0hd5l9o042"
+  },
+  "remoteStatus": "DRAFT",
+  "localBuild": {
+    "date": "2026-12-12",
+    "archive": "output/playgama/dino-drift-0.2.0.zip",
+    "sha256": "a2376604a12a9976bbdc324554ffb4a879b1c19f1ba7473535450d52d62a9e31",
+    "unitTestsPassed": 147,
+    "tabletControlScenariosPassed": 8,
+    "uploadedToPlaygama": false,
+    "note": "Remote archiveId and buildCheck describe the earlier upload; this rebuilt local archive has not been uploaded."
+  }
+}

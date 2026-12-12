@@ -66,7 +66,7 @@
 | :--- | :--- | :--- |
 | Направление движения | Мышь | Левый джойстик |
 | Огненная тяга | Удерживать `Пробел` | Удерживать правую кнопку |
-| Пауза | `Esc` или кнопка паузы | Кнопка паузы |
+| Пауза | `P` или кнопка паузы | Кнопка паузы |
 | Вернуться к контрольной точке | Кнопка «Вернуть плот» | Кнопка «Вернуть плот» |
 | Звук | Кнопка динамика | Кнопка динамика |
 
@@ -193,7 +193,7 @@ LEVEL_ID=winter QUALITY=high FORMAT=desktop NO_HDR=1 npm run check:environment
 
 ## Статус проекта
 
-**Это игровой прототип для будущей публикации на Playgama.** Уже подключены Playgama Bridge, облачное хранилище профиля и rewarded-реклама. Платформенная локализация и публикация остаются вне этого прототипа; публичная игровая версия в этом README не заявлена.
+**Playgama release preparation (0.2.0):** Bridge 2.5.2, Bridge-only production saves, English/Russian localization, interstitial and rewarded ads, packaged MP3 audio and local fonts. Playgama automatic build check passed. Publication is held for manual testing. See `output/playgama/preflight.md` for checks and limitations.
 
 Модель динозавра основана на предоставленном автору исходнике `createDino()` и адаптирована для игры: добавлены подвижная челюсть и точка выхода пламени. Остальные модели и эффекты создаются программно.
 

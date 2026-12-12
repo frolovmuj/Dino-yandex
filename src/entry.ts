@@ -1,3 +1,4 @@
+import { t, setLanguage, localizeDocument } from './i18n.ts';
 import bridge from '@playgama/bridge';
 import { createProfileStore } from './platform/profile-store.ts';
 
@@ -8,9 +9,10 @@ function localStorageOrNull(): Storage | null {
 function showBootstrapError(error: unknown) {
   const loading = document.getElementById('loading');
   if (!loading) return;
+  document.body.style.visibility = 'visible';
   loading.hidden = false;
   loading.style.cssText = 'position:fixed;z-index:30;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#183D3D;color:#F6EFE2;text-align:center;font:700 16px Arial,sans-serif';
-  loading.innerHTML = '<strong>Не удалось запустить Playgama Bridge</strong><span>Проверь соединение и попробуй ещё раз.</span><button id="bridge-retry" type="button">Повторить</button>';
+  loading.innerHTML = t('<strong>Не удалось запустить Playgama Bridge</strong><span>Проверь соединение и попробуй ещё раз.</span><button id="bridge-retry" type="button">Повторить</button>');
   const retry = document.getElementById('bridge-retry') as HTMLButtonElement | null;
   if (retry) retry.style.cssText = 'padding:12px 22px;border:2px solid #F6EFE2;border-radius:99px;background:#2A9D8F;color:white;font-weight:900';
   retry?.addEventListener('click', () => { void bootstrap(); }, { once: true });
@@ -20,6 +22,7 @@ function showBootstrapError(error: unknown) {
 async function bootstrap() {
   let bridgeReady = false;
   try {
+    bridge.gameVersion = '0.2.0';
     await bridge.initialize();
     bridgeReady = bridge.isInitialized;
   } catch (error) {
@@ -33,7 +36,11 @@ async function bootstrap() {
   }
   if (bridgeReady) bridge.setGameLoadingProgress(5);
 
-  const local = localStorageOrNull();
+  setLanguage(bridgeReady ? bridge.platform.language : 'en');
+  localizeDocument();
+  document.body.style.visibility = 'visible';
+  document.body.dataset.device = bridgeReady ? bridge.device.type : 'desktop';
+  const local = import.meta.env.DEV ? localStorageOrNull() : null;
   const offlineMock = import.meta.env.DEV && bridgeReady && (bridge.platform.id === 'mock' || bridge.platform.id === 'standalone');
   const store = createProfileStore(bridgeReady && !offlineMock ? bridge.storage : null, local);
   const loaded = await store.load();

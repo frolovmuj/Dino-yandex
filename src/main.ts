@@ -1,3 +1,5 @@
+import { t } from './i18n.ts';
+import { createTelemetry } from './platform/telemetry.ts';
 import './design-tokens.css';
 import './style.css';
 import bridge from '@playgama/bridge';
@@ -8,6 +10,7 @@ import { DESERT_LEVEL } from './levels';
 import type { LevelId } from './levels/types';
 import { createView } from './scene/view';
 import { createInput } from './input';
+import { configureControlMode, usesTouchControls } from './ui/control-mode.ts';
 import { createAudio } from './audio';
 import { createSession } from './game/session';
 import type { CampaignProgress } from './game/campaign';
@@ -25,14 +28,16 @@ type BootOptions = { profile: CampaignProgress; profileMessage: string | null; p
 
 export async function boot({ profile, profileStore, profileMessage, bridgeReady, offlineMock }: BootOptions) {
   try {
+    configureControlMode(document.body.dataset.device);
     const canvas = element<HTMLCanvasElement>('game');
     const progress = profile;
     const view = createView(canvas, DESERT_LEVEL), input = createInput(canvas, view.aimAt), audio = createAudio();
     const hud = createHud(), renderState = createRenderState();
+    const telemetry = createTelemetry(bridgeReady ? (name, data) => bridge.analytics.send(name, data) : () => {});
     let accumulator = 0, lastFrame = performance.now(), toastUntil = 0, bumpCooldown = 0;
-    let bootReady = false;
+    let bootReady = false, onboardingShown = false, frozenFrameDrawn = false;
     const toast = (message: string) => {
-      element('toast').textContent = message;
+      element('toast').textContent = t(message);
       element('toast').classList.add('visible');
       toastUntil = performance.now() + 3000;
     };
@@ -47,7 +52,7 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
       persist: (next: CampaignProgress) => profileStore.persist(next),
       reportError: message => {
         const dialog = document.getElementById('shop-dialog') as HTMLDialogElement | null;
-        if (dialog?.open) element('shop-status').textContent = message;
+        if (dialog?.open) element('shop-status').textContent = t(message);
         else toast(message);
       },
     });
@@ -64,10 +69,10 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
         adPending = state === 'loading' || state === 'opened';
         updateAdControls();
         if (state === 'rewarded') element('shop-status').textContent = session.lastSaveSucceeded
-          ? 'Награда за рекламу: +250 диномонет!'
-          : 'Начислено +250 диномонет, но профиль не удалось сохранить. Награда действует в этой сессии.';
-        else if (state === 'closed') element('shop-status').textContent = 'Реклама закрыта. Награда не начислена.';
-        else if (state === 'failed') element('shop-status').textContent = 'Не удалось показать рекламу. Попробуй позже.';
+          ? t('Награда за рекламу: +250 диномонет!')
+          : t('Начислено +250 диномонет, но профиль не удалось сохранить. Награда действует в этой сессии.');
+        else if (state === 'closed') element('shop-status').textContent = t('Реклама закрыта. Награда не начислена.');
+        else if (state === 'failed') element('shop-status').textContent = t('Не удалось показать рекламу. Попробуй позже.');
         if (!adPending && returnToShopAfterAd && session.state.phase === 'ready') {
           returnToShopAfterAd = false;
           renderShop(); shop.showModal(); element<HTMLButtonElement>('shop-close').focus();
@@ -84,15 +89,15 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
         const owned = session.progress.ownedSkins.includes(id), selected = session.progress.selectedSkinId === id;
         const price = ECONOMY.skins[index];
         const skin = skinDefinition(id);
-        const label = !owned ? `КУПИТЬ · ${price} ◈` : selected ? 'ВЫБРАН' : 'ВЫБРАТЬ';
+        const label = !owned ? t(`КУПИТЬ · ${price} ◈`) : selected ? t('ВЫБРАН') : t('ВЫБРАТЬ');
         const disabled = selected || (!owned && session.progress.coins < price) || adPending;
-        return `<article class="shop-item"><div><h3><button class="shop-skin-name" type="button" data-preview-skin-id="${id}" aria-pressed="${shopPreview.selected === id}">${skin.name}</button></h3><p>${skin.description}</p></div><button type="button" data-skin-id="${id}" ${disabled ? 'disabled' : ''}>${label}</button></article>`;
+        return `<article class="shop-item"><div><h3><button class="shop-skin-name" type="button" data-preview-skin-id="${id}" aria-pressed="${shopPreview.selected === id}">${t(skin.name)}</button></h3><p>${t(skin.description)}</p></div><button type="button" data-skin-id="${id}" ${disabled ? 'disabled' : ''}>${label}</button></article>`;
       });
       const defaultSelected = session.progress.selectedSkinId === 'default';
-      purchasedItems.push(`<article class="shop-item"><div><h3><button class="shop-skin-name" type="button" data-preview-skin-id="default" aria-pressed="${shopPreview.selected === 'default'}">Стандартный скин</button></h3><p>Бесплатно · оригинальный облик.</p></div><button type="button" data-skin-id="default" ${defaultSelected || adPending ? 'disabled' : ''}>${defaultSelected ? 'ВЫБРАН' : 'ВЫБРАТЬ'}</button></article>`);
+      purchasedItems.push(t(`<article class="shop-item"><div><h3><button class="shop-skin-name" type="button" data-preview-skin-id="default" aria-pressed="${shopPreview.selected === 'default'}">Стандартный скин</button></h3><p>Бесплатно · оригинальный облик.</p></div><button type="button" data-skin-id="default" ${defaultSelected || adPending ? 'disabled' : ''}>${defaultSelected ? 'ВЫБРАН' : 'ВЫБРАТЬ'}</button></article>`));
       element('shop-items').innerHTML = purchasedItems.join('');
       updateAdControls();
-      if (profileMessage && !element('shop-status').textContent) element('shop-status').textContent = profileMessage;
+      if (profileMessage && !element('shop-status').textContent) element('shop-status').textContent = t(profileMessage);
       if (activeSkinId) {
         const buttons = [...element<HTMLDivElement>('shop-items').querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
         const current = buttons.find(button => button.dataset.skinId === activeSkinId);
@@ -106,13 +111,13 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
       const unavailable = element('shop-ad-unavailable');
       button.hidden = !adSupported;
       unavailable.hidden = adSupported;
-      unavailable.textContent = offlineMock ? 'Реклама доступна при запуске на Playgama.' : 'На этой платформе реклама недоступна.';
+      unavailable.textContent = offlineMock ? t('Реклама доступна при запуске на Playgama.') : t('На этой платформе реклама недоступна.');
       button.disabled = adPending || !adSupported || Date.now() < session.progress.adRewardAvailableAt;
       const remaining = Math.max(0, session.progress.adRewardAvailableAt - Date.now());
       element('shop-ad-countdown').textContent = adPending
-        ? adState === 'opened' ? 'Смотрим рекламу…' : 'Загружаем рекламу…'
-        : remaining > 0 ? `Повторно через ${Math.floor(remaining / 60_000).toString().padStart(2, '0')}:${Math.floor(remaining / 1000 % 60).toString().padStart(2, '0')}`
-          : adSupported ? 'Награда доступна · раз в 5 минут' : '';
+        ? adState === 'opened' ? t('Смотрим рекламу…') : t('Загружаем рекламу…')
+        : remaining > 0 ? t(`Повторно через ${Math.floor(remaining / 60_000).toString().padStart(2, '0')}:${Math.floor(remaining / 1000 % 60).toString().padStart(2, '0')}`)
+          : adSupported ? t('Награда доступна · раз в 5 минут') : '';
       picker.update(session.progress, session.level.id, session.loading || adPending || hostPaused);
       element<HTMLButtonElement>('start').disabled = adPending || hostPaused || session.loading;
     }
@@ -127,9 +132,10 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
     const picker = mountLevelPicker(element('level-picker'), id => { void selectLevel(id); });
     const loading = element('loading');
     const loadingTitle = loading.querySelector('strong')!;
-    const defaultLoadingTitle = loadingTitle.textContent ?? 'Собираем плот…';
+    const defaultLoadingTitle = loadingTitle.textContent ?? t('Собираем плот…');
 
     function syncPhase() {
+      frozenFrameDrawn = false;
       view.setSkin(session.progress.selectedSkinId);
       const state = session.state, level = session.level;
       document.body.dataset.phase = state.phase;
@@ -141,7 +147,7 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
       element<HTMLButtonElement>('start').disabled = session.loading || adPending || hostPaused;
       for (const id of ['next-level', 'restart-finished', 'finish-menu']) element<HTMLButtonElement>(id).disabled = session.loading || adPending || hostPaused;
       element<HTMLButtonElement>('resume').disabled = adPending || hostPaused;
-      loadingTitle.textContent = session.loading ? 'Готовим новый маршрут…' : defaultLoadingTitle;
+      loadingTitle.textContent = session.loading ? t('Готовим новый маршрут…') : defaultLoadingTitle;
       loading.hidden = bootReady && !session.loading;
       element('checkpoint-label').classList.toggle('reached', state.checkpoint);
       renderLevelHud(level, state.checkpoint ? state.respawnZ : level.course.definition.startZ);
@@ -152,14 +158,23 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
       element('campaign-complete').hidden = state.phase !== 'finished' || next;
       if (state.phase === 'finished') {
         element('finish-time').textContent = formatTime(state.elapsed);
-        element('finish-respawns').textContent = state.respawns ? `Возвращений к точке: ${state.respawns}` : 'Чистый заплыв — без возвращений!';
+        element('finish-respawns').textContent = state.respawns ? t(`Возвращений к точке: ${state.respawns}`) : t('Чистый заплыв — без возвращений!');
       }
       updateAdControls();
     }
     function start() {
       if (shop.open || adPending || hostPaused) return;
+      if (usesTouchControls() && document.documentElement.requestFullscreen) void document.documentElement.requestFullscreen().catch(() => {});
       session.start();
-      if (session.state.phase === 'playing') audio.unlock();
+      if (session.state.phase === 'playing') {
+        audio.unlock();
+        telemetry.progress('progression_started', session.level.id);
+        if (!onboardingShown) {
+          onboardingShown = true;
+          toast(usesTouchControls() ? t('Джойстик — направление. Удерживай ОГОНЬ. Доберись до флагов!') : t('Мышь — направление. Удерживай ПРОБЕЛ. Доберись до флагов!'));
+          toastUntil = performance.now() + 8000;
+        }
+      }
       syncPhase();
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }
@@ -172,8 +187,14 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
       renderState.reset(); audio.unlock(); input.clear(); resumeGame(session.state); accumulator = 0; lastFrame = performance.now(); syncPhase();
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }
+    function showInterstitial() {
+      if (bridgeReady && bridge.advertisement.isInterstitialSupported && !adPending) {
+        input.clear(true); audio.suspend(); bridge.advertisement.showInterstitial('run_break');
+      }
+    }
     function returnToMenu() {
-      session.returnToMenu(); syncPhase();
+      if (session.state.phase === 'playing' || session.state.phase === 'paused') telemetry.progress('progression_failed', session.level.id, 'abandoned');
+      session.returnToMenu(); audio.suspend(); syncPhase(); showInterstitial();
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     }
     async function transition(task: Promise<boolean>) {
@@ -196,7 +217,7 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
       const result = rewarded.request(ECONOMY.rewarded.placement);
       if (result !== 'started') {
         adPending = false;
-        element('shop-status').textContent = result === 'cooldown' ? 'Награду можно получить раз в 5 минут.' : 'Не удалось запустить рекламу. Попробуй позже.';
+        element('shop-status').textContent = result === 'cooldown' ? t('Награду можно получить раз в 5 минут.') : t('Не удалось запустить рекламу. Попробуй позже.');
         if (returnToShopAfterAd) { returnToShopAfterAd = false; renderShop(); shop.showModal(); element<HTMLButtonElement>('shop-close').focus(); }
         updateAdControls();
       }
@@ -220,30 +241,34 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
       const id = button.dataset.skinId ?? '';
       if (id === 'default' || session.progress.ownedSkins.includes(id as typeof SKIN_IDS[number])) {
         const choice = session.selectSkin(id);
-        if (choice === 'selected') element('shop-status').textContent = id === 'default' ? 'Выбран стандартный скин.' : `Выбран ${button.closest('.shop-item')?.querySelector('h3')?.textContent ?? 'скин'}.`;
+        if (choice === 'selected') element('shop-status').textContent = id === 'default' ? t('Выбран стандартный скин.') : t(`Выбран ${button.closest('.shop-item')?.querySelector('h3')?.textContent ?? 'скин'}.`);
       } else {
         const result = session.purchaseSkin(id);
-        if (result === 'purchased') element('shop-status').textContent = `${button.closest('.shop-item')?.querySelector('h3')?.textContent ?? 'Скин'} куплен и выбран!`;
-        else if (result === 'purchased-unsaved') element('shop-status').textContent = 'Покупка действует в этой сессии, но не удалось сохранить профиль.';
-        else if (result === 'insufficient') element('shop-status').textContent = 'Не хватает диномонет. Пройди трассу, чтобы заработать ещё.';
-        else if (result === 'owned') element('shop-status').textContent = 'Этот скин уже куплен.';
-        else if (result === 'unknown') element('shop-status').textContent = 'Не удалось найти этот товар.';
+        if (result === 'purchased') element('shop-status').textContent = t(`${button.closest('.shop-item')?.querySelector('h3')?.textContent ?? 'Скин'} куплен и выбран!`);
+        else if (result === 'purchased-unsaved') element('shop-status').textContent = t('Покупка действует в этой сессии, но не удалось сохранить профиль.');
+        else if (result === 'insufficient') element('shop-status').textContent = t('Не хватает диномонет. Пройди трассу, чтобы заработать ещё.');
+        else if (result === 'owned') element('shop-status').textContent = t('Этот скин уже куплен.');
+        else if (result === 'unknown') element('shop-status').textContent = t('Не удалось найти этот товар.');
       }
       view.setSkin(session.progress.selectedSkinId);
+      frozenFrameDrawn = false;
       renderShop();
+    });
+    document.addEventListener('click', event => {
+      if ((event.target as Element).closest('button') && !adPending && !hostPaused && !document.hidden && (session.state.phase === 'ready' || session.state.phase === 'playing')) { audio.unlock(); audio.effect('click'); }
     });
     element('shop-ad').addEventListener('click', requestShopAd);
     for (const action of document.querySelectorAll<HTMLButtonElement>('.placeholder-action')) {
-      action.addEventListener('click', () => toast(action.dataset.message ?? 'Эта возможность скоро появится.'));
+      action.addEventListener('click', () => toast(action.dataset.message ?? t('Эта возможность скоро появится.')));
     }
-    element('music').addEventListener('click', () => toast('Музыка появится в одной из следующих версий.'));
-    element('exit').addEventListener('click', () => toast('Чтобы выйти, закрой эту вкладку.'));
-    element('solo-mode').addEventListener('click', () => toast('Выбран одиночный заплыв.'));
+    element('music').addEventListener('click', () => { if (hostPaused || adPending || document.hidden) return; audio.unlock(); element('music').setAttribute('aria-pressed', String(audio.toggleMusic())); });
+    element('exit').addEventListener('click', () => toast(t('Чтобы выйти, закрой эту вкладку.')));
+    element('solo-mode').addEventListener('click', () => toast(t('Выбран одиночный заплыв.')));
     element('respawn').addEventListener('click', () => {
       const state = session.state, level = session.level;
       if (state.phase !== 'playing' || session.loading) return;
       renderState.reset(); input.clear(true); returnToCheckpoint(state, level.course); accumulator = 0; audio.effect('respawn');
-      toast(state.checkpoint ? 'Снова у контрольной точки. Попробуем ещё!' : 'Плот вернулся к старту.');
+      toast(state.checkpoint ? t('Снова у контрольной точки. Попробуем ещё!') : t('Плот вернулся к старту.'));
     });
     element('mute').addEventListener('click', () => {
       userMuted = !userMuted;
@@ -252,25 +277,31 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
     window.addEventListener('keydown', e => {
       if (shop.open) return;
       const phase = session.state.phase;
-      if (e.code === 'Escape' && !e.repeat) { if (phase === 'playing') pause(); else if (phase === 'paused') resume(); }
+      if (e.code === 'KeyP' && !e.repeat) { if (phase === 'playing') pause(); else if (phase === 'paused') resume(); }
     });
-    window.addEventListener('blur', () => { if (session.state.phase === 'playing') pause(); });
+    window.addEventListener('blur', () => { audio.suspend(); if (session.state.phase === 'playing') pause(); });
     window.addEventListener('pointercancel', () => { if (session.state.phase === 'playing') pause(); else input.clear(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && session.state.phase === 'playing') pause(); });
-    window.addEventListener('resize', () => view.resize());
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (session.state.phase === 'playing') pause(); toast('Графика приостановлена. Обнови страницу, если изображение не вернётся.'); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { audio.suspend(); if (session.state.phase === 'playing') pause(); } applyAudioPermission(); });
+    window.addEventListener('resize', () => { view.resize(); frozenFrameDrawn = false; });
+    view.scene.getEngine().onContextRestoredObservable.add(() => { frozenFrameDrawn = false; });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (session.state.phase === 'playing') pause(); toast(t('Графика приостановлена. Обнови страницу, если изображение не вернётся.')); });
     function applyAudioPermission() {
-      const muted = userMuted || !platformAudioEnabled, button = element('mute');
+      const muted = userMuted || !platformAudioEnabled || document.hidden, button = element('mute');
       audio.setMuted(muted);
       button.dataset.muted = String(muted);
-      button.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
-      button.title = muted ? 'Включить звук' : 'Выключить звук';
+      button.setAttribute('aria-label', muted ? t('Включить звук') : t('Выключить звук'));
+      button.title = muted ? t('Включить звук') : t('Выключить звук');
       button.setAttribute('aria-pressed', String(muted));
     }
     if (bridgeReady) {
+      bridge.advertisement.on(bridge.EVENT_NAME.INTERSTITIAL_STATE_CHANGED, state => {
+        adPending = state === 'loading' || state === 'opened';
+        if (adPending) { input.clear(true); audio.suspend(); }
+        syncPhase();
+      });
       bridge.platform.on(bridge.EVENT_NAME.PAUSE_STATE_CHANGED, paused => {
         hostPaused = Boolean(paused);
-        if (hostPaused && session.state.phase === 'playing') pause();
+        if (hostPaused) { audio.suspend(); if (session.state.phase === 'playing') pause(); }
         else syncPhase();
       });
       bridge.platform.on(bridge.EVENT_NAME.AUDIO_STATE_CHANGED, enabled => {
@@ -278,13 +309,14 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
       });
     }
     applyAudioPermission();
-    window.setInterval(updateAdControls, 1000);
+    window.setInterval(() => { if (shop.open && adSupported) updateAdControls(); }, 1000);
     syncPhase();
 
     function frame(now: number) {
       const state = session.state, level = session.level;
       const dt = Math.min(0.075, Math.max(0, (now - lastFrame) / 1000)); lastFrame = now;
       const controls = input.read(dt);
+      telemetry.frame(now, !document.hidden && !session.loading && !adPending && !hostPaused && state.phase === 'playing');
       if (!session.loading && !adPending && !hostPaused && state.phase === 'playing') {
         accumulator += dt;
         while (accumulator >= FIXED_STEP) {
@@ -293,41 +325,47 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
           renderState.capture(state);
           stepGame(state, controls, FIXED_STEP, level.course); accumulator -= FIXED_STEP;
           const checkpointCoins = session.collectCheckpointRewards();
-          if (checkpointCoins > 0 && session.lastSaveSucceeded) toast(`+${checkpointCoins} диномонет за контрольную точку!`);
+          if (checkpointCoins > 0 && session.lastSaveSucceeded) toast(t(`+${checkpointCoins} диномонет за контрольную точку!`));
           if (checkpointCoins > 0) element('coin-balance').textContent = String(session.progress.coins);
-          if (oldFirePhase !== 'penalty' && state.fire.phase === 'penalty') { toast('Перегрев! Секунда передышки — сейчас будет пепел.'); audio.effect('overheat'); }
-          if (state.fire.ashId !== oldAsh) { toast('Апчхи! Штраф окончен — огонь восстанавливается.'); audio.effect('ash'); }
+          if (oldFirePhase !== 'penalty' && state.fire.phase === 'penalty') { toast(t('Перегрев! Секунда передышки — сейчас будет пепел.')); audio.effect('overheat'); }
+          if (state.fire.ashId !== oldAsh) { toast(t('Апчхи! Штраф окончен — огонь восстанавливается.')); audio.effect('ash'); }
           if (state.eventId !== oldEvent && state.lastEvent === 'checkpoint') {
-            if (checkpointCoins === 0) toast('Флаг пройден! При падении плот вернётся сюда.'); audio.effect('checkpoint'); syncPhase();
+            if (checkpointCoins === 0) toast(t('Флаг пройден! При падении плот вернётся сюда.')); audio.effect('checkpoint'); syncPhase();
           }
           if (state.eventId !== oldEvent && state.lastEvent === 'rock-hit') {
-            toast('Острые камни взрывают дино!'); audio.effect('bump');
+            toast(t('Острые камни взрывают дино!')); audio.effect('bump');
           }
           if (oldRespawns !== state.respawns) {
+            telemetry.progress('progression_failed', level.id, state.lastRespawnCause ?? 'fall');
             input.clear(true); accumulator = 0; audio.effect('respawn');
             toast(formatRespawnMessage(state.lastRespawnCause, state.checkpoint)); break;
           }
           if (state.eventId !== oldEvent && state.lastEvent === 'bump' && now > bumpCooldown) { audio.effect('bump'); bumpCooldown = now + 250; }
           if (state.lastEvent === 'finish') {
             const rewards = session.completeRun();
+            telemetry.progress('progression_completed', level.id);
             if (rewards) {
               const rows = [
-                `Контрольные точки: +${rewards.checkpoint}`,
-                `Финиш: +${rewards.finish}`,
-                ...(rewards.firstFinish ? [`Первое прохождение: +${rewards.firstFinish}`] : []),
-                ...(rewards.cleanFinish ? [`Без возвращений: +${rewards.cleanFinish}`] : []),
-                `<strong>Итого за заезд: +${rewards.checkpoint + rewards.finish + rewards.firstFinish + rewards.cleanFinish}</strong>`,
-                ...(!session.lastSaveSucceeded ? ['Награды действуют в этой сессии, но не удалось сохранить их в этом браузере.'] : []),
+                t(`Контрольные точки: +${rewards.checkpoint}`),
+                t(`Финиш: +${rewards.finish}`),
+                ...(rewards.firstFinish ? [t(`Первое прохождение: +${rewards.firstFinish}`)] : []),
+                ...(rewards.cleanFinish ? [t(`Без возвращений: +${rewards.cleanFinish}`)] : []),
+                t(`<strong>Итого за заезд: +${rewards.checkpoint + rewards.finish + rewards.firstFinish + rewards.cleanFinish}</strong>`),
+                ...(!session.lastSaveSucceeded ? [t('Награды действуют в этой сессии, но не удалось сохранить их в этом браузере.')] : []),
               ];
               element('finish-rewards').innerHTML = rows.map(row => `<span>${row}</span>`).join('');
             }
-            input.clear(); accumulator = 0; audio.effect('finish'); syncPhase(); break;
+            input.clear(); accumulator = 0; audio.effect('finish'); syncPhase(); showInterstitial(); break;
           }
         }
       } else accumulator = 0;
       const actualThrust = !session.loading && state.phase === 'playing' && controls.thrust && state.fire.burning;
       audio.update(actualThrust, state.fire.intensity);
-      view.render(renderState.sample(state, accumulator), actualThrust, dt);
+      const freezeWorld = state.phase === 'paused' || shop.open;
+      if (!document.hidden && !session.loading && !adPending && !hostPaused && (!freezeWorld || !frozenFrameDrawn)) {
+        view.render(renderState.sample(state, accumulator), actualThrust, dt);
+        frozenFrameDrawn = freezeWorld;
+      }
       hud.update(state, level.course, now);
       if (toastUntil && now > toastUntil) { element('toast').classList.remove('visible'); toastUntil = 0; }
       requestAnimationFrame(frame);
@@ -340,7 +378,7 @@ export async function boot({ profile, profileStore, profileMessage, bridgeReady,
     loading.hidden = true;
   } catch (error) {
     console.error(error);
-    element('loading').innerHTML = '<strong>Не удалось запустить 3D сцену</strong><span>Попробуй обновить страницу или открыть игру в браузере с поддержкой WebGL.</span>';
+    element('loading').innerHTML = t('<strong>Не удалось запустить 3D сцену</strong><span>Попробуй обновить страницу или открыть игру в браузере с поддержкой WebGL.</span>');
     element('loading').hidden = false;
     throw error;
   }

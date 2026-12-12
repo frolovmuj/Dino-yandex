@@ -22,6 +22,8 @@ const sdk = `(() => {
  window.bridge = {
    isInitialized: false, initialize: async () => {window.bridge.isInitialized=true;}, setGameLoadingProgress: () => {},
    EVENT_NAME: {REWARDED_STATE_CHANGED:adEvent,PAUSE_STATE_CHANGED:'pause_state_changed',AUDIO_STATE_CHANGED:'audio_state_changed'},
+   device: {type:'desktop'},
+   analytics: {send() {}},
    platform: {id:'playgama',language:'ru',isAudioEnabled:true,isPaused:false,on:on(platform),off:off(platform),sendMessage:async()=>{}},
    storage: {
      get: async keys => keys.map(key => localStorage.getItem(key)),

@@ -14,7 +14,7 @@ try {
     server.on('exit', code => { clearTimeout(timeout); reject(new Error(`Preview exited: ${code}`)); });
   });
   browser = await chromium.launch({ channel: 'chrome', headless: true });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1, locale: 'en-US' });
   await context.addInitScript(() => localStorage.setItem('dino-drift.progress.v3', JSON.stringify({
     version: 3,
     levels: {
@@ -33,8 +33,8 @@ try {
   assert.equal(await cards.count(), 2);
   const screenshots = [];
   for (const [id, title, region] of [
-    ['desert', 'Тихая заводь', 'КАНЬОН'],
-    ['winter', 'Таёжный сплав', 'ЗИМА'],
+    ['desert', 'Quiet Creek', 'CANYON'],
+    ['winter', 'Taiga River', 'WINTER'],
   ]) {
     await page.locator(`#level-picker [data-level-id="${id}"]`).click();
     await page.locator('#loading').waitFor({ state: 'hidden', timeout: 30000 });
@@ -53,11 +53,13 @@ try {
     const shot = `artifacts/two-levels/production/${id}.png`;
     await page.screenshot({ path: shot });
     screenshots.push(shot);
-    const timerBeforePause = await page.locator('#timer').textContent();
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('KeyP');
     assert.equal(await page.locator('body').getAttribute('data-phase'), 'paused', `${id} pauses by keyboard`);
+    // Let the HUD display the final simulation time after the pause event.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const timerOnPause = await page.locator('#timer').textContent();
     await page.waitForTimeout(350);
-    assert.equal(await page.locator('#timer').textContent(), timerBeforePause, `${id} timer stays still on pause`);
+    assert.equal(await page.locator('#timer').textContent(), timerOnPause, `${id} timer stays still on pause`);
     await page.locator('#back-to-menu').click();
     assert.equal(await page.locator('body').getAttribute('data-phase'), 'ready', `${id} returns to menu`);
     assert.equal(await page.locator(`#level-picker [data-level-id="${id}"]`).getAttribute('aria-pressed'), 'true');

@@ -64,6 +64,7 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
   shadows.bias = look.shadowBias; shadows.normalBias = look.shadowNormalBias; shadows.setDarkness(look.shadowDarkness);
   const world = createWorld(scene, level, quality);
   const worldMeshes = scene.meshes.slice();
+  const worldMeshSet = new Set(worldMeshes);
   const character = createDinosaur(scene);
   const pop = createPopEffect(scene);
   for (const [name, emission] of Object.entries(look.fireEmission)) {
@@ -162,7 +163,7 @@ export function createLevelScene(engine: Engine, level: LevelDefinition, quality
     setSkin(id) {
       if (!character.setSkin(id)) return;
       addCharacterShadows();
-      visibility = createCourseVisibility(worldMeshes, shadowMap.renderList ?? [], scene.meshes.filter(mesh => !worldMeshes.includes(mesh)));
+      visibility = createCourseVisibility(worldMeshes, shadowMap.renderList ?? [], scene.meshes.filter(mesh => !worldMeshSet.has(mesh)));
       visibility.update(lastZ);
     },
     resetRun() { time = 0; lastX = 0; lastZ = course.definition.startZ; firstFrame = true; wasCrashing = false; pop.reset(); setStartCamera(); },

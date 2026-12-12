@@ -24,8 +24,9 @@ try {
   await page.keyboard.up('Space');
   await page.screenshot({ path: 'artifacts/desktop-playing.png' });
   assert.equal(await page.locator('body').getAttribute('data-phase'), 'playing');
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyP');
   assert.equal(await page.locator('body').getAttribute('data-phase'), 'paused');
+  await page.waitForTimeout(100);
   const time = await page.locator('#timer').textContent();
   await page.waitForTimeout(250);
   assert.equal(await page.locator('#timer').textContent(), time);
@@ -34,6 +35,7 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await page.keyboard.up('Space');
   assert.equal(await page.locator('body').getAttribute('data-phase'), 'paused');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await page.locator('#resume').click();
   await page.keyboard.down('Space');
   await page.waitForFunction(() => Math.hypot(window.__dinoDebug.session.state.vx, window.__dinoDebug.session.state.vz) > 0.5);
@@ -42,7 +44,7 @@ try {
   assert.ok(await page.evaluate(() => Math.hypot(window.__dinoDebug.session.state.vx, window.__dinoDebug.session.state.vz)) <= 0.7, 'respawn clears powered velocity; only slow current remains');
   assert.equal(await page.evaluate(() => window.__dinoDebug.session.state.fire.burning), false, 'respawn clears held fire');
   await page.keyboard.up('Space');
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyP');
   await page.locator('#back-to-menu').click();
   await page.locator('#start').click();
   await page.waitForFunction(() => document.querySelector('#timer').textContent.startsWith('00:00'), undefined, { timeout: 2000 });
@@ -67,7 +69,8 @@ try {
   assert.ok(Math.abs(centerAim.x) < 0.05 && Math.abs(centerAim.z - 6) < 0.1, `DPR 2 center aim should hit camera target, got ${JSON.stringify(centerAim)}`);
   await retina.close();
 
-  const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36' });
   const mobile = await touch.newPage();
   mobile.on('pageerror', e => errors.push(e.message));
   await mobile.goto(base, { waitUntil: 'networkidle' });
@@ -87,7 +90,11 @@ try {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [left] });
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [left, right] });
   await mobile.waitForFunction(() => Math.hypot(window.__dinoDebug.session.state.vx, window.__dinoDebug.session.state.vz) > 0.5);
-  const joystickAim = await mobile.evaluate(() => window.__inputProbe.read());
+  const joystickAim = await mobile.evaluate(() => {
+    // The probe needs the same per-frame sampling as the live input smoother.
+    for (let frame = 0; frame < 60; frame++) window.__inputProbe.read(1 / 60);
+    return window.__inputProbe.read();
+  });
   assert.ok(joystickAim.aimX > 0.95 && Math.abs(joystickAim.aimZ) < 0.05, 'rightward joystick sets world +X instead of default +Z');
   await mobile.screenshot({ path: 'artifacts/mobile-playing.png' });
   await mobile.keyboard.down('Space');

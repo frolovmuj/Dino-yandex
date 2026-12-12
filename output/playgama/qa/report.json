@@ -1,0 +1,114 @@
+[
+  {
+    "name": "english-square-desktop",
+    "language": "en",
+    "device": "desktop",
+    "hasTouch": false,
+    "finePointer": false,
+    "viewport": {
+      "width": 800,
+      "height": 800
+    },
+    "errors": [],
+    "externalAssets": [],
+    "passed": true
+  },
+  {
+    "name": "russian-small-phone",
+    "language": "ru",
+    "device": "mobile",
+    "hasTouch": true,
+    "finePointer": false,
+    "viewport": {
+      "width": 360,
+      "height": 640
+    },
+    "errors": [],
+    "externalAssets": [],
+    "passed": true
+  },
+  {
+    "name": "english-landscape-tablet",
+    "language": "en",
+    "device": "tablet",
+    "hasTouch": true,
+    "finePointer": false,
+    "viewport": {
+      "width": 1024,
+      "height": 600
+    },
+    "errors": [],
+    "externalAssets": [],
+    "passed": true
+  },
+  {
+    "name": "tablet-desktop-mode-portrait",
+    "language": "en",
+    "device": "desktop",
+    "hasTouch": true,
+    "finePointer": false,
+    "viewport": {
+      "width": 800,
+      "height": 1280
+    },
+    "errors": [],
+    "externalAssets": [],
+    "passed": true
+  },
+  {
+    "name": "tablet-desktop-mode-landscape",
+    "language": "ru",
+    "device": "desktop",
+    "hasTouch": true,
+    "finePointer": false,
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "errors": [],
+    "externalAssets": [],
+    "passed": true
+  },
+  {
+    "name": "tablet-with-mouse",
+    "language": "en",
+    "device": "desktop",
+    "hasTouch": true,
+    "finePointer": true,
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "errors": [],
+    "externalAssets": [],
+    "passed": true
+  },
+  {
+    "name": "tablet-sdk-only",
+    "language": "en",
+    "device": "tablet",
+    "hasTouch": false,
+    "finePointer": false,
+    "viewport": {
+      "width": 1024,
+      "height": 600
+    },
+    "errors": [],
+    "externalAssets": [],
+    "passed": true
+  },
+  {
+    "name": "narrow-desktop",
+    "language": "en",
+    "device": "desktop",
+    "hasTouch": false,
+    "finePointer": false,
+    "viewport": {
+      "width": 600,
+      "height": 800
+    },
+    "errors": [],
+    "externalAssets": [],
+    "passed": true
+  }
+]

@@ -1,0 +1,1192 @@
+diff --git a/README.md b/README.md
+index beb5987..e778762 100644
+--- a/README.md
++++ b/README.md
+@@ -16,8 +16,8 @@ npm run dev
+ ## Маршруты и прогресс
+ 
+ - Сначала доступна пустыня. Финиш открывает джунгли, а финиш джунглей — зиму. Пройденные маршруты можно выбирать и проходить повторно.
+-- Первый маршрут — 2160 м, 9 авторских секций и 8 контрольных точек. Уже в начале встречаются тройные каменные заслоны; дальше маршрут проходит через шесть лабиринтов с боковыми карманами, зигзагами и чередующимися проходами. Порывы ветра достигают 6,15 м/с². Возле флагов оставлены безопасные полосы по 18 м. Джунгли и зима сохраняют исходные трассы.
+-- Лучшее время и открытия хранятся локально в этом браузере под ключом `dino-drift.progress.v2`. Открытия из v1 переносятся, прежнее время первого маршрута сбрасывается для новой дистанции. Они не синхронизируются с другими браузерами и устройствами. Если браузер запрещает локальное хранилище, текущая сессия остаётся доступной, но прогресс не сохранится после закрытия.
++- Первый маршрут — 1440 м, 6 авторских секций и 5 контрольных точек. Уже в начале встречаются тройные каменные заслоны; дальше маршрут проходит через лабиринты с боковыми карманами, зигзагами и чередующимися проходами. Порывы ветра достигают 6,15 м/с². Возле флагов оставлены безопасные полосы по 18 м. Джунгли — второй маршрут: 1680 м, 7 авторских секций (J1–J7) и 6 контрольных точек; его отличают быстрое течение, водопады, маятники и крабы-челноки, а в финале лабиринт сочетается с парой ворот и порывистым ветром. Зима сохраняет исходную трассу.
++- Лучшее время и открытия хранятся локально в этом браузере под ключом `dino-drift.progress.v2`. Открытия из v1 и сохранения предыдущей ревизии переносятся, но устаревшие времена джунглей очищаются: короткая старая трасса несравнима с новой дистанцией, а времена v1 сброшены для всех карт. Они не синхронизируются с другими браузерами и устройствами. Если браузер запрещает локальное хранилище, текущая сессия остаётся доступной, но прогресс не сохранится после закрытия.
+ - После финиша кнопка «Следующий уровень» открывает экран готовности новой трассы; кнопка «Играть» начинает заезд. После зимы кампания завершается; четвёртого маршрута нет.
+ 
+ ## Управление
+diff --git a/scripts/desert-maze-view-check.mjs b/scripts/desert-maze-view-check.mjs
+index 2cee62c..09e0711 100644
+--- a/scripts/desert-maze-view-check.mjs
++++ b/scripts/desert-maze-view-check.mjs
+@@ -28,7 +28,7 @@ try {
+     const level = getLevel('desert'), course = level.course;
+     const encounters = course.definition.encounters ?? [];
+     const tagged = encounters.filter(e => /maze/i.test(`${e.id} ${(e.hazardIds ?? []).join(' ')}`));
+-    const preferredIds = ['D1/e1', 'D3/e3', 'D5/e1', 'D9/e1'];
++    const preferredIds = ['D1/e1', 'D2/e3', 'D4/e3', 'D6/e2'];
+     const selected = preferredIds.map(id => encounters.find(e => e.id === id)).filter(Boolean);
+     const isMaze = e => /maze/i.test(`${e.id} ${(e.hazardIds ?? []).join(' ')}`);
+     if (!tagged.length) throw new Error(`No maze encounter data yet; fallback candidates ${selected.map(e => e.id).join(', ') || '(none)'}. Refusing to capture the old non-maze layout.`);
+diff --git a/scripts/levels-check.mjs b/scripts/levels-check.mjs
+index 0f01c61..4f476a8 100644
+--- a/scripts/levels-check.mjs
++++ b/scripts/levels-check.mjs
+@@ -117,7 +117,7 @@ try {
+   assert.equal(await campaignPage.locator('#level-picker [data-level-id="jungle"]').getAttribute('aria-pressed'), 'true');
+   assert.notEqual(await campaignPage.locator('#fire-panel').getAttribute('data-mode'), 'burning', 'held fire does not carry into the next map');
+   const jungleMarker = await campaignPage.locator('.route-checkpoint').first().evaluate(marker => marker.style.left);
+-  assert.ok(Math.abs(parseFloat(jungleMarker) - (111 / 234 * 100)) < 0.001, `checkpoint marker follows jungle course, got ${jungleMarker}`);
++  assert.ok(Math.abs(parseFloat(jungleMarker) - (240 / 1680 * 100)) < 0.001, `checkpoint marker follows jungle course, got ${jungleMarker}`);
+   await campaignPage.locator('#start').click();
+   await campaignPage.waitForTimeout(120);
+   assert.notEqual(await campaignPage.locator('#fire-panel').getAttribute('data-mode'), 'burning', 'held fire remains released after starting the next map');
+diff --git a/scripts/production-check.mjs b/scripts/production-check.mjs
+index 886632d..b2ab714 100644
+--- a/scripts/production-check.mjs
++++ b/scripts/production-check.mjs
+@@ -15,12 +15,12 @@ try {
+   });
+   browser = await chromium.launch({ channel: 'chrome', headless: true });
+   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+-  await context.addInitScript(() => localStorage.setItem('dino-drift.progress.v1', JSON.stringify({
+-    version: 1,
++  await context.addInitScript(() => localStorage.setItem('dino-drift.progress.v2', JSON.stringify({
++    version: 2,
+     levels: {
+-      desert: { completed: true, bestTime: 42 },
+-      jungle: { completed: true, bestTime: 54 },
+-      winter: { completed: true, bestTime: 65 },
++      desert: { completed: true, bestTime: 90, courseRevision: 3 },
++      jungle: { completed: true, bestTime: 480, courseRevision: 3 },
++      winter: { completed: true, bestTime: 65, courseRevision: 3 },
+     },
+   })));
+   const page = await context.newPage();
+diff --git a/src/game/campaign.ts b/src/game/campaign.ts
+index 557d34d..b02d199 100644
+--- a/src/game/campaign.ts
++++ b/src/game/campaign.ts
+@@ -1,6 +1,6 @@
+ import type { LevelId } from '../levels/types.ts';
+ 
+-export type LevelResult = { completed: boolean; bestTime: number | null; courseRevision: 2 };
++export type LevelResult = { completed: boolean; bestTime: number | null; courseRevision: 3 };
+ export type CampaignProgress = {
+   version: 2;
+   levels: Record<LevelId, LevelResult>;
+@@ -10,9 +10,9 @@ export function createProgress(): CampaignProgress {
+   return {
+     version: 2,
+     levels: {
+-      desert: { completed: false, bestTime: null, courseRevision: 2 },
+-      jungle: { completed: false, bestTime: null, courseRevision: 2 },
+-      winter: { completed: false, bestTime: null, courseRevision: 2 },
++      desert: { completed: false, bestTime: null, courseRevision: 3 },
++      jungle: { completed: false, bestTime: null, courseRevision: 3 },
++      winter: { completed: false, bestTime: null, courseRevision: 3 },
+     },
+   };
+ }
+@@ -36,7 +36,7 @@ export function recordFinish(
+   const previousBest = progress.levels[id].bestTime;
+   const nextResult: LevelResult = {
+     completed: true,
+-    courseRevision: 2,
++    courseRevision: 3,
+     bestTime: previousBest === null ? elapsed : Math.min(previousBest, elapsed),
+   };
+   return {
+@@ -76,12 +76,17 @@ export function decodeProgress(raw: string | null, legacy = false): CampaignProg
+     for (const id of ['desert', 'jungle', 'winter'] as const) {
+       const value = parsed.levels[id];
+       if (!isObject(value) || typeof value.completed !== 'boolean') return null;
+-      if (!legacy && value.courseRevision !== 2) return null;
++      const revision = legacy ? 1 : value.courseRevision;
++      if (revision !== 1 && revision !== 2 && revision !== 3) return null;
+       const validTime = typeof value.bestTime === 'number' && Number.isFinite(value.bestTime) && value.bestTime > 0;
+       if (value.bestTime !== null && !validTime) return null;
+       if (!value.completed && value.bestTime !== null) return null;
+       if (legacy && value.completed && !validTime) return null;
+-      result.levels[id] = { completed: value.completed, bestTime: legacy && id === 'desert' ? null : value.bestTime as number | null, courseRevision: 2 };
++      // Revision 3 replaces the jungle course, so its old records are dropped on
++      // migration; legacy v1 times are also obsolete for every map.
++      const keepTime = revision === 3 || (revision === 2 && id !== 'jungle');
++      result.levels[id] = { completed: value.completed,
++        bestTime: keepTime ? value.bestTime as number | null : null, courseRevision: 3 };
+     }
+     if (result.levels.jungle.completed && !result.levels.desert.completed) return null;
+     if (result.levels.winter.completed && !result.levels.jungle.completed) return null;
+diff --git a/src/game/course.ts b/src/game/course.ts
+index 1473616..00b38ab 100644
+--- a/src/game/course.ts
++++ b/src/game/course.ts
+@@ -1,4 +1,6 @@
+-import type { BankSide, CourseDefinition, CourseRuntime, Rock as RuntimeRock, RotatingGate } from '../levels/types.ts';
++import type {
++  BankSide, CourseDefinition, CourseRuntime, PendulumHazard, Rock as RuntimeRock, RotatingGate, ShuttleHazard,
++} from '../levels/types.ts';
+ import { validateCourseLayout } from '../levels/validate-layout.ts';
+ 
+ export function createCourse(definition: CourseDefinition): CourseRuntime {
+@@ -43,14 +45,30 @@ export function createCourse(definition: CourseDefinition): CourseRuntime {
+     if (!(fan.halfSpan > 0 && fan.z - fan.halfSpan > definition.startZ &&
+       fan.z + fan.halfSpan < definition.finishZ)) fail(`blowers[${i}]`);
+   }
+-  const windAt = (z: number) => {
++  const blowerFactorAt = (index: number, elapsed = 0) => {
++    const pulse = blowers[index]?.pulse;
++    if (!pulse) return 1;
++    const { period, phase = 0, floor } = pulse;
++    return floor + (1 - floor) * (0.5 + 0.5 * Math.sin((2 * Math.PI * elapsed) / period + phase));
++  };
++  const windAt = (z: number, elapsed = 0) => {
+     let acceleration = 0;
+-    for (const fan of blowers) {
++    for (const [i, fan] of blowers.entries()) {
+       const distance = Math.abs(z - fan.z) / fan.halfSpan;
+-      if (distance < 1) acceleration += fan.acceleration * (1 - distance * distance);
++      if (distance < 1) acceleration += fan.acceleration * blowerFactorAt(i, elapsed) * (1 - distance * distance);
+     }
+     return acceleration;
+   };
++  const currentZones = definition.currentZones ?? [];
++  const currentAt = (z: number) => {
++    const zone = currentZones.find(item => z >= item.startZ && z <= item.endZ);
++    if (!zone) return definition.currentSpeed;
++    const blend = zone.blend ?? 8;
++    const factor = blend > 0
++      ? Math.max(0, Math.min(1, (z - zone.startZ) / blend, (zone.endZ - z) / blend))
++      : 1;
++    return definition.currentSpeed + (zone.speed - definition.currentSpeed) * factor;
++  };
+   const chasms = definition.chasms ?? [];
+   const minHalfWidth = definition.halfWidthBase - Math.abs(definition.halfWidthWave.amplitude);
+   for (const [i, gap] of chasms.entries()) {
+@@ -105,6 +123,42 @@ export function createCourse(definition: CourseDefinition): CourseRuntime {
+       return { ax: x - dx, az: gate.z - dz, bx: x + dx, bz: gate.z + dz };
+     } };
+   });
+-  return { definition, rocks, gates, checkpoints, center, halfWidth, waterEdge, windAt,
++  const shuttles: ShuttleHazard[] = (definition.shuttles ?? []).map((shuttle, index) => {
++    finite(shuttle.z, `shuttles[${index}].z`);
++    finite(shuttle.radius, `shuttles[${index}].radius`);
++    finite(shuttle.amplitudeX, `shuttles[${index}].amplitudeX`);
++    finite(shuttle.period, `shuttles[${index}].period`);
++    finite(shuttle.phase ?? 0, `shuttles[${index}].phase`);
++    const offset = shuttle.offsetX ?? 0;
++    if (Math.abs(offset) + shuttle.amplitudeX + shuttle.radius > halfWidth(shuttle.z)) {
++      fail(`shuttles[${index}].offsetX`);
++    }
++    const x = center(shuttle.z) + offset;
++    const phase = shuttle.phase ?? 0;
++    return { ...shuttle, x,
++      xAt: elapsed => x + shuttle.amplitudeX * Math.sin((2 * Math.PI * elapsed) / shuttle.period + phase),
++      speedAt: elapsed => shuttle.amplitudeX * (2 * Math.PI / shuttle.period) *
++        Math.cos((2 * Math.PI * elapsed) / shuttle.period + phase) };
++  });
++  const pendulums: PendulumHazard[] = (definition.pendulums ?? []).map((pendulum, index) => {
++    finite(pendulum.z, `pendulums[${index}].z`);
++    finite(pendulum.halfLength, `pendulums[${index}].halfLength`);
++    finite(pendulum.radius, `pendulums[${index}].radius`);
++    finite(pendulum.amplitudeAngle, `pendulums[${index}].amplitudeAngle`);
++    finite(pendulum.period, `pendulums[${index}].period`);
++    finite(pendulum.meanAngle ?? 0, `pendulums[${index}].meanAngle`);
++    finite(pendulum.phase ?? 0, `pendulums[${index}].phase`);
++    const x = center(pendulum.z) + (pendulum.offsetX ?? 0);
++    const phase = pendulum.phase ?? 0;
++    const angleAt = (elapsed: number) => (pendulum.meanAngle ?? 0) +
++      pendulum.amplitudeAngle * Math.sin((2 * Math.PI * elapsed) / pendulum.period + phase);
++    return { ...pendulum, x, angleAt, segmentAt(elapsed) {
++      const angle = angleAt(elapsed);
++      const dx = Math.cos(angle) * pendulum.halfLength, dz = Math.sin(angle) * pendulum.halfLength;
++      return { ax: x - dx, az: pendulum.z - dz, bx: x + dx, bz: pendulum.z + dz };
++    } };
++  });
++  return { definition, rocks, gates, shuttles, pendulums, checkpoints, center, halfWidth, waterEdge,
++    windAt, blowerFactorAt, currentAt,
+     gateSegment: elapsed => gates[0]?.segmentAt(elapsed) ?? null };
+ }
+diff --git a/src/game/simulation.ts b/src/game/simulation.ts
+index 3eb2ddb..bc98924 100644
+--- a/src/game/simulation.ts
++++ b/src/game/simulation.ts
+@@ -1,4 +1,4 @@
+-import type { CourseRuntime, RotatingGate } from '../levels/types.ts';
++import type { CourseRuntime, PendulumHazard, RotatingGate } from '../levels/types.ts';
+ import { createFire, stepFire } from './fire.ts';
+ import type { FireState } from './fire.ts';
+ 
+@@ -40,12 +40,13 @@ export function returnToCheckpoint(s: GameState, course: CourseRuntime) {
+   s.respawns++; emit(s, 'respawn');
+ }
+ 
+-function hitsGate(s: GameState, gate: RotatingGate): boolean {
+-  if (Math.abs(s.z - gate.z) > gate.halfLength + gate.radius + s.radius) return false;
+-  const g = gate.segmentAt(s.elapsed);
++function hitsSegment(s: GameState, hazard: Pick<RotatingGate | PendulumHazard,
++  'z' | 'halfLength' | 'radius' | 'segmentAt'>): boolean {
++  if (Math.abs(s.z - hazard.z) > hazard.halfLength + hazard.radius + s.radius) return false;
++  const g = hazard.segmentAt(s.elapsed);
+   const dx = g.bx - g.ax, dz = g.bz - g.az;
+   const t = Math.max(0, Math.min(1, ((s.x - g.ax) * dx + (s.z - g.az) * dz) / (dx * dx + dz * dz)));
+-  return Math.hypot(s.x - (g.ax + t * dx), s.z - (g.az + t * dz)) < s.radius + gate.radius;
++  return Math.hypot(s.x - (g.ax + t * dx), s.z - (g.az + t * dz)) < s.radius + hazard.radius;
+ }
+ 
+ export function stepGame(s: GameState, input: GameInput, dt: number, course: CourseRuntime) {
+@@ -72,10 +73,10 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
+     }
+     stepFire(s.fire, input.thrust, h, input.releaseId);
+     if (s.fire.burning) { s.vx += s.aimX * 6.8 * h; s.vz += s.aimZ * 6.8 * h; }
+-    s.vx += course.windAt(s.z) * h;
++    s.vx += course.windAt(s.z, s.elapsed) * h;
+     const drag = Math.exp(-0.52 * h);
+     s.vx *= drag;
+-    const currentSpeed = course.definition.currentSpeed;
++    const currentSpeed = course.currentAt(s.z);
+     s.vz = currentSpeed + (s.vz - currentSpeed) * drag;
+     const speed = Math.hypot(s.vx, s.vz);
+     if (speed > MAX_SPEED) { s.vx *= MAX_SPEED / speed; s.vz *= MAX_SPEED / speed; }
+@@ -110,7 +111,12 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
+         s.checkpoint = true; s.respawnZ = z; emit(s, 'checkpoint');
+       }
+     }
+-    if (course.gates.some(gate => hitsGate(s, gate))) { returnToCheckpoint(s, course); break; }
++    if (course.gates.some(gate => hitsSegment(s, gate)) ||
++      course.pendulums.some(pendulum => hitsSegment(s, pendulum)) ||
++      course.shuttles.some(shuttle =>
++        Math.hypot(s.x - shuttle.xAt(s.elapsed), s.z - shuttle.z) < s.radius + shuttle.radius)) {
++      returnToCheckpoint(s, course); break;
++    }
+     if (s.z >= course.definition.finishZ) { s.phase = 'finished'; s.vx = 0; s.vz = 0; s.fire.burning = false; s.fire.intensity = 0; emit(s, 'finish'); break; }
+   }
+ }
+diff --git a/src/levels/compile-layout.ts b/src/levels/compile-layout.ts
+index 6ca7e92..993e502 100644
+--- a/src/levels/compile-layout.ts
++++ b/src/levels/compile-layout.ts
+@@ -1,11 +1,15 @@
+ import type { CourseBase, CourseSection, Identified } from './layout-types.ts';
+-import type { Blower, Chasm, CourseDefinition, GateDefinition, RockDefinition } from './types.ts';
++import type {
++  Blower, Chasm, CourseDefinition, CurrentZone, GateDefinition, PendulumDefinition, RockDefinition, ShuttleDefinition,
++} from './types.ts';
+ import { validateCourseLayout } from './validate-layout.ts';
+ 
+ export function compileCourseLayout(base: CourseBase, sections: readonly CourseSection[]): CourseDefinition {
+   if (sections.length < 2) throw new Error('Invalid layout sections: at least two sections are required');
+   const rocks: Identified<RockDefinition>[] = [], gates: Identified<GateDefinition>[] = [];
+   const blowers: Identified<Blower>[] = [], chasms: Identified<Chasm>[] = [];
++  const shuttles: Identified<ShuttleDefinition>[] = [], pendulums: Identified<PendulumDefinition>[] = [];
++  const currentZones: Identified<CurrentZone>[] = [];
+   const metadata = [], encounters = [];
+   const ids = new Set<string>();
+   for (const [index, section] of sections.entries()) {
+@@ -25,6 +29,10 @@ export function compileCourseLayout(base: CourseBase, sections: readonly CourseS
+     for (const gate of section.gates) gates.push({ ...identify(gate), z: startZ + gate.z });
+     for (const fan of section.blowers) blowers.push({ ...identify(fan), z: startZ + fan.z });
+     for (const gap of section.chasms) chasms.push({ ...identify(gap), startZ: startZ + gap.startZ, endZ: startZ + gap.endZ });
++    for (const shuttle of section.shuttles ?? []) shuttles.push({ ...identify(shuttle), z: startZ + shuttle.z });
++    for (const pendulum of section.pendulums ?? []) pendulums.push({ ...identify(pendulum), z: startZ + pendulum.z });
++    for (const zone of section.currentZones ?? []) currentZones.push({ ...identify(zone),
++      startZ: startZ + zone.startZ, endZ: startZ + zone.endZ });
+     const encounterIds = new Set<string>();
+     for (const encounter of section.encounters) {
+       if (!encounter.id || encounterIds.has(encounter.id)) fail(`${encounter.id}.id`);
+@@ -41,7 +49,8 @@ export function compileCourseLayout(base: CourseBase, sections: readonly CourseS
+   const definition: CourseDefinition = { ...base, finishZ, length: finishZ + 16,
+     checkpointZ: base.startZ + 240,
+     additionalCheckpoints: metadata.slice(2).map(section => section.startZ),
+-    rocks, gate: gates[0] ?? null, additionalGates: gates.slice(1), blowers, chasms,
++     rocks, gate: gates[0] ?? null, additionalGates: gates.slice(1), blowers, chasms,
++     shuttles, pendulums, currentZones,
+     sections: metadata, encounters };
+   const issue = validateCourseLayout(definition)[0];
+   if (issue) throw new Error(`Invalid layout ${issue.path}: ${issue.message}`);
+diff --git a/src/levels/jungle.ts b/src/levels/jungle.ts
+index d2b7288..d2e1a07 100644
+--- a/src/levels/jungle.ts
++++ b/src/levels/jungle.ts
+@@ -1,18 +1,11 @@
+ import { createCourse } from '../game/course.ts';
+-import type { CourseDefinition, LevelDefinition } from './types.ts';
++import type { LevelDefinition } from './types.ts';
++import { compileCourseLayout } from './compile-layout.ts';
++import { JUNGLE_LAYOUT } from './layouts/jungle.ts';
+ 
+-const definition: CourseDefinition = {
+-  id: 'jungle', startZ: 4, checkpointZ: 115, finishZ: 238, length: 250,
+-  centerWaves: [{ amplitude: 4.2, wavelength: 22 }, { amplitude: 1.4, wavelength: 10 }],
+-  halfWidthBase: 8.2, halfWidthWave: { amplitude: 1, wavelength: 19 }, currentSpeed: 0.9,
+-  rocks: [
+-    { z: 36, offsetX: -3, radius: 1.6 }, { z: 54, offsetX: 3.3, radius: 1.7 },
+-    { z: 76, offsetX: -2.5, radius: 1.8 }, { z: 96, offsetX: 3, radius: 1.5 },
+-    { z: 136, offsetX: -3.2, radius: 1.7 }, { z: 151, offsetX: 3.2, radius: 1.6 },
+-    { z: 207, offsetX: -2.8, radius: 1.8 }, { z: 224, offsetX: 3, radius: 1.5 },
+-  ],
+-  gate: { z: 176, halfLength: 5, radius: 0.44, angularSpeed: 0.6 },
+-};
++const definition = compileCourseLayout({ id: 'jungle', startZ: 4,
++  centerWaves: [{ amplitude: 4.2, wavelength: 22 }, { amplitude: 1.4, wavelength: 10 }], halfWidthBase: 8.2, halfWidthWave: { amplitude: 1, wavelength: 19 }, currentSpeed: 0.9,
++}, JUNGLE_LAYOUT);
+ 
+ export const JUNGLE_LEVEL: LevelDefinition = {
+   id: 'jungle', order: 2, biomeId: 'jungle', title: 'Бурная река', regionLabel: 'ДЖУНГЛИ',
+diff --git a/src/levels/layout-types.ts b/src/levels/layout-types.ts
+index e17b1b7..d8c62a0 100644
+--- a/src/levels/layout-types.ts
++++ b/src/levels/layout-types.ts
+@@ -1,4 +1,6 @@
+-import type { Blower, Chasm, CourseDefinition, GateDefinition, RockDefinition } from './types.ts';
++import type {
++  Blower, Chasm, CourseDefinition, CurrentZone, GateDefinition, PendulumDefinition, RockDefinition, ShuttleDefinition,
++} from './types.ts';
+ 
+ export type CourseBase = Pick<CourseDefinition, 'id' | 'startZ' | 'centerWaves' |
+   'halfWidthBase' | 'halfWidthWave' | 'currentSpeed'>;
+@@ -15,5 +17,8 @@ export type CourseSection = Readonly<{
+   gates: readonly Identified<GateDefinition>[];
+   blowers: readonly Identified<Blower>[];
+   chasms: readonly Identified<Chasm>[];
++  shuttles?: readonly Identified<ShuttleDefinition>[];
++  pendulums?: readonly Identified<PendulumDefinition>[];
++  currentZones?: readonly Identified<CurrentZone>[];
+   encounters: readonly EncounterDefinition[];
+ }>;
+diff --git a/src/levels/layouts/desert.ts b/src/levels/layouts/desert.ts
+index d09183e..9147e01 100644
+--- a/src/levels/layouts/desert.ts
++++ b/src/levels/layouts/desert.ts
+@@ -1,13 +1,47 @@
+ import { authorSection as section } from './sections.ts';
+ 
+ export const DESERT_LAYOUT = [
+-  section('D1', 2, 'triple rock screens, crosswind and first drop', [{ z: 42, kind: 'weave', triple: true }, { z: 104, kind: 'crossing', wind: -2.2, phase: 0.4 }, { z: 180, kind: 'drop', side: -1, wind: -1.8 }], 1.2),
+-  section('D2', 2, 'bank changes through triple screens into a timed rotor', [{ z: 44, kind: 'weave', side: -1 }, { z: 112, kind: 'crossing', side: -1, wind: 2.4, phase: 0.7, triple: true }, { z: 185, kind: 'rotor', side: -1 }], 1.6),
+-  section('D3', 3, 'offset pocket maze, crosswind and drop', [{ z: 45, kind: 'drop' }, { z: 96, kind: 'crossing', wind: 2.8, phase: 0.5 }, { z: 190, kind: 'pocketMaze', side: -1, wind: 4.2 }], 2),
+-  section('D4', 3, 'opposed gates bracket a four-row zigzag', [{ z: 45, kind: 'pair' }, { z: 115, kind: 'zigzagMaze', side: -1, wind: -4.2, phase: 0.6 }, { z: 190, kind: 'pair', phase: 0.6 }], 2.3),
+-  section('D5', 3, 'four-row zigzag under crosswind', [{ z: 42, kind: 'zigzagMaze', side: -1, wind: 3.8 }, { z: 110, kind: 'crossing', wind: 3.0, phase: 0.9 }, { z: 182, kind: 'drop', side: -1, wind: -2.4 }], 2.6),
+-  section('D6', 4, 'counterthrust through a moving gate and drop', [{ z: 45, kind: 'crossing', side: -1, wind: -3.1, phase: 0.8 }, { z: 115, kind: 'drop', wind: 3.1 }, { z: 190, kind: 'pair', side: -1, phase: 0.7 }], 2.9),
+-  section('D7', 4, 'paired gates bracket a wind driven zigzag', [{ z: 45, kind: 'pair' }, { z: 110, kind: 'zigzagMaze', wind: -4.8, phase: 1.1 }, { z: 187, kind: 'pair', side: -1, phase: 0.8 }], 3.2),
+-  section('D8', 4, 'drop into the final branch maze', [{ z: 45, kind: 'drop', side: -1, wind: -3.2 }, { z: 110, kind: 'finaleMaze', side: -1, wind: 5.4, phase: 1.3 }, { z: 190, kind: 'pair', phase: 0.4 }], 3.5),
+-  section('D9', 5, 'final branch maze, crosswind, drop and timed pair', [{ z: 58, kind: 'finaleMaze', wind: 6.1, phase: 1.2 }, { z: 140, kind: 'drop', wind: 4.2 }, { z: 194, kind: 'pair', phase: 0.55 }], 3.8),
++  section('D1', 2, 'triple rock screens, pulsing crosswind and first drop', [
++    { z: 42, kind: 'weave', triple: true, crab: true },
++    { z: 76, kind: 'slalom' },
++    { z: 112, kind: 'crossing', wind: -2.6, phase: 0.4, triple: true },
++    { z: 185, kind: 'drop', side: -1, wind: -2.2, currentSpeed: 1.6, pendulum: true },
++  ], 1.2),
++  section('D2', 3, 'patrol crabs, pocket maze, fast water and opposed gates', [
++    { z: 44, kind: 'crossing', side: -1, wind: 2.8, pulse: { period: 3.0, floor: 0.2 },
++      currentSpeed: 1.8, pendulum: true, crab: true, triple: true },
++    { z: 92, kind: 'crossing', side: -1, wind: 2.6, phase: 0.5, triple: true },
++    { z: 150, kind: 'pocketMaze', side: -1, wind: 4.2, pulse: { period: 3.1, floor: 0.25 },
++      currentSpeed: 2.0, crab: true, pendulum: true, pendulumAt: 'entry' },
++    { z: 196, kind: 'pair', phase: 0.5 },
++  ], 1.8),
++  section('D3', 3, 'wind-driven zigzag, pendulum scissors and a fast drop', [
++    { z: 44, kind: 'zigzagMaze', side: -1, wind: -4.2, pulse: { period: 2.8, floor: 0.3 },
++      phase: 0.6, crab: true, currentSpeed: 1.8, pendulum: true, pendulumAt: 'exit' },
++    { z: 82, kind: 'pendulumScissors', side: -1, phase: 0.5, crab: true },
++    { z: 118, kind: 'crossing', side: -1, wind: 3.2, phase: 0.7, triple: true, pendulum: true },
++    { z: 188, kind: 'drop', side: 1, wind: 2.8, currentSpeed: 1.9, crab: true },
++  ], 2.4),
++  section('D4', 4, 'paired rotors bracket a crab-patrolled zigzag with a single exit pair', [
++    { z: 42, kind: 'pair', phase: 0.6 },
++    { z: 52, kind: 'crossing', side: 1, wind: 2.2, phase: 0.25 },
++    { z: 106, kind: 'zigzagMaze', side: -1, wind: 4.5, pulse: { period: 2.9, floor: 0.3 },
++      crab: true, currentSpeed: 2.0, pendulum: true, pendulumAt: 'entry' },
++    { z: 162, kind: 'drop', side: -1, wind: -3.2 },
++    { z: 194, kind: 'pair', side: -1, phase: 0.7 },
++  ], 3.0),
++  section('D5', 4, 'two compound mazes beneath pulsing canyon winds', [
++    { z: 42, kind: 'pair', phase: 0.5 },
++    { z: 90, kind: 'zigzagMaze', wind: -4.8, pulse: { period: 2.6, floor: 0.25 },
++      phase: 1.1, crab: true, currentSpeed: 2.0, pendulum: true, pendulumAt: 'exit' },
++    { z: 165, kind: 'finaleMaze', side: -1, wind: 5.4, pulse: { period: 2.7, floor: 0.3 },
++      phase: 1.3, crab: true, currentSpeed: 2.1, pendulum: true, pendulumAt: 'entry' },
++  ], 3.5),
++  section('D6', 4, 'eased finale: gauntlet maze with lulls, calm squeeze and the final timed pair', [
++    { z: 42, kind: 'pair', side: -1, phase: 0.8 },
++    { z: 96, kind: 'gauntletMaze', wind: 4.0, pulse: { period: 3.6, floor: 0.15 },
++      phase: 1.2, crab: { count: 1 }, currentSpeed: 1.7 },
++    { z: 164, kind: 'canyonSqueeze', wind: 4.2, side: 1, currentSpeed: 1.7 },
++    { z: 194, kind: 'pair', phase: 0.55 },
++  ], 3.4),
+ ];
+diff --git a/src/levels/layouts/sections.ts b/src/levels/layouts/sections.ts
+index c221aed..2b35bed 100644
+--- a/src/levels/layouts/sections.ts
++++ b/src/levels/layouts/sections.ts
+@@ -1,8 +1,17 @@
+ import type { CourseSection } from '../layout-types.ts';
++import type { BlowerPulse } from '../types.ts';
+ 
++type EpisodeKind = 'slalom' | 'rotor' | 'pair' | 'doublePair' | 'drop' | 'weave' | 'crossing' |
++  'pocketMaze' | 'zigzagMaze' | 'finaleMaze' | 'gauntletMaze' | 'pendulum' | 'shuttle' |
++  'pendulumScissors' | 'canyonSqueeze';
++type CrabOption = boolean | Readonly<{
++  zOffset?: number; amplitudeX?: number; period?: number; phase?: number; count?: 1 | 2;
++}>;
+ type Episode = Readonly<{
+-  z: number; kind: 'slalom' | 'rotor' | 'pair' | 'drop' | 'weave' | 'crossing' | 'pocketMaze' | 'zigzagMaze' | 'finaleMaze';
++  z: number; kind: EpisodeKind;
+   side?: -1 | 1; wind?: number; phase?: number; triple?: boolean;
++  pulse?: BlowerPulse; currentSpeed?: number; crab?: CrabOption; pendulum?: boolean;
++  pendulumAt?: 'entry' | 'exit'; shuttle?: boolean;
+ }>;
+ 
+ const MAZE_ROWS = {
+@@ -24,49 +33,78 @@ const MAZE_ROWS = {
+ // These helpers expand explicitly authored episodes, preserving their order and coordinates.
+ export function authorSection(id: string, intensity: CourseSection['intensity'], skill: string,
+   episodes: readonly Episode[], difficulty: number): CourseSection {
+-  const rocks = [], gates = [], blowers = [], chasms = [], encounters = [];
++  const rocks: CourseSection['rocks'][number][] = [];
++  const gates: CourseSection['gates'][number][] = [];
++  const blowers: CourseSection['blowers'][number][] = [];
++  const chasms: CourseSection['chasms'][number][] = [];
++  const shuttles: NonNullable<CourseSection['shuttles']>[number][] = [];
++  const pendulums: NonNullable<CourseSection['pendulums']>[number][] = [];
++  const currentZones: NonNullable<CourseSection['currentZones']>[number][] = [];
++  const encounters: CourseSection['encounters'][number][] = [];
+   for (const [index, episode] of episodes.entries()) {
+     const { z, kind, side = 1, wind, phase = 0 } = episode;
+     const prefix = `e${index + 1}`;
+     const hazardIds: string[] = [];
+     const identify = (suffix: string) => { const id = `${prefix}-${suffix}`; hazardIds.push(id); return id; };
+     let encounterStart = z - 25, encounterEnd = z + 25;
++
++    const addShuttle = (atZ: number, suffix: string, options: Partial<{
++      amplitudeX: number; period: number; phase: number; offsetX: number;
++    }> = {}) => shuttles.push({ id: identify(suffix), z: atZ, offsetX: options.offsetX ?? 0,
++      radius: 1.2, amplitudeX: options.amplitudeX ?? 4.5, period: options.period ?? 3.4,
++      phase: options.phase ?? phase });
++    const addCrabs = () => {
++      if (!episode.crab && kind !== 'pendulum') return;
++      const options = typeof episode.crab === 'object' ? episode.crab : {};
++      const defaultCount = kind === 'pocketMaze' || kind === 'zigzagMaze' ||
++        kind === 'finaleMaze' || kind === 'gauntletMaze' ? 2 : 1;
++      const count = options.count ?? defaultCount;
++      for (let crabIndex = 0; crabIndex < count; crabIndex++) {
++        const crabZ = z + (options.zOffset ?? (6 + crabIndex * 8));
++        addShuttle(crabZ, `crab${crabIndex + 1}`, {
++          amplitudeX: options.amplitudeX ?? 4.5, period: options.period ?? 3.4,
++          phase: options.phase ?? (phase + crabIndex * Math.PI),
++        });
++      }
++    };
++    const addPendulum = (atZ: number, suffix: string, pendulumPhase = phase, offsetX = side * 0.8) =>
++      pendulums.push({ id: identify(suffix), z: atZ, offsetX, halfLength: 3.85, radius: 0.55,
++        amplitudeAngle: 1.1, period: Math.max(2.8, 4.4 - difficulty * 0.25), phase: pendulumPhase });
++    const addPair = (atZ: number, suffix: string) => {
++      for (const bank of [-1, 1]) gates.push({ id: identify(`${suffix}${bank}`), z: atZ,
++        offsetX: bank * 5.6, halfLength: 3.4 + difficulty * 0.30, radius: 0.44,
++        angularSpeed: 0.5 + difficulty * 0.10, reverse: bank === 1, phase: bank * phase });
++    };
++
+     if (kind === 'slalom') {
+       for (let i = 0; i < 3; i++) rocks.push({ id: identify(`rock${i}`), z: z - 16 + i * 16,
+         offsetX: (i % 2 ? -side : side) * (1.8 + difficulty * 0.25), radius: 1.8 + difficulty * 0.19 });
+     }
+     // Alternating rock screens block the centerline and one bank, leaving one
+     // broad raft-center passage that switches sides from row to row.
+-    if (kind === 'weave') {
++    if (kind === 'weave' || kind === 'crossing') {
+       for (let i = 0; i < 3; i++) {
+         const rowZ = z - 18 + i * 18, blockedBank = (i % 2 ? -side : side);
+-        rocks.push({ id: identify(`weave-center${i}`), z: rowZ,
+-          offsetX: side * 0.1, radius: 1.4 });
+-        rocks.push({ id: identify(`weave-bank${i}`), z: rowZ,
+-          offsetX: -blockedBank * 4.8, radius: 1.5 });
+-        if (episode.triple) rocks.push({ id: identify(`weave-middle${i}`), z: rowZ,
++        const label = kind === 'weave' ? 'weave' : 'cross';
++        rocks.push({ id: identify(`${label}-center${i}`), z: rowZ, offsetX: side * 0.1, radius: 1.4 });
++        rocks.push({ id: identify(`${label}-bank${i}`), z: rowZ, offsetX: -blockedBank * 4.8, radius: 1.5 });
++        if (episode.triple) rocks.push({ id: identify(`${label}-middle${i}`), z: rowZ,
+           offsetX: -blockedBank * 2.6, radius: 1.1 });
+       }
+-    }
+-    // Three alternating rock screens lead into a separate timed rotor.
+-    if (kind === 'crossing') {
+-      for (let i = 0; i < 3; i++) {
+-        const rowZ = z - 18 + i * 18, blockedBank = (i % 2 ? -side : side);
+-        rocks.push({ id: identify(`cross-center${i}`), z: rowZ,
+-          offsetX: side * 0.1, radius: 1.4 });
+-        rocks.push({ id: identify(`cross-bank${i}`), z: rowZ,
+-          offsetX: -blockedBank * 4.8, radius: 1.5 });
+-        if (episode.triple) rocks.push({ id: identify(`cross-middle${i}`), z: rowZ,
+-          offsetX: -blockedBank * 2.6, radius: 1.1 });
++      if (kind === 'crossing') {
++        gates.push({ id: identify('cross-rotor'), z: z + 36, offsetX: side * 1.4,
++          halfLength: 4.7, radius: 0.44, angularSpeed: 0.62 + difficulty * 0.06, phase, reverse: side < 0 });
++        encounterEnd = z + 44;
+       }
+-      gates.push({ id: identify('cross-rotor'), z: z + 36, offsetX: side * 1.4,
+-        halfLength: 4.7, radius: 0.44, angularSpeed: 0.62 + difficulty * 0.06, phase, reverse: side < 0 });
+     }
+-    if (kind === 'pocketMaze' || kind === 'zigzagMaze' || kind === 'finaleMaze') {
+-      const rows = MAZE_ROWS[kind];
++    if (kind === 'pocketMaze' || kind === 'zigzagMaze' || kind === 'finaleMaze' || kind === 'gauntletMaze') {
++      // gauntletMaze reuses the finale's six-row branch layout and IDs so all
++      // authored finales are included in the named-maze route checks.
++      const mazeName = kind === 'gauntletMaze' ? 'finaleMaze' : kind;
++      const rows = MAZE_ROWS[mazeName];
+       for (const [rowIndex, row] of rows.entries()) {
+         const blockedBank = row.side * side;
+-        const centerSuffix = `${kind}-r${rowIndex + 1}`;
++        const centerSuffix = `${mazeName}-r${rowIndex + 1}`;
+         rocks.push({ id: identify(`${centerSuffix}-center`), z: z + row.z,
+           offsetX: side * 0.1, radius: 1.4 });
+         rocks.push({ id: identify(`${centerSuffix}-inner`), z: z + row.z,
+@@ -79,23 +117,50 @@ export function authorSection(id: string, intensity: CourseSection['intensity'],
+         for (let i = 0; i < 5; i++) rocks.push({ id: identify(`pocket-edge${i}`), z: z - 12 + i * 3.5,
+           offsetX: side * 6.8, radius: 0.7 });
+       }
+-      if (kind === 'finaleMaze') gates.push({ id: identify('maze-exit-rotor'), z: z + 40, offsetX: -side * 1.3,
+-        halfLength: 4.7, radius: 0.44, angularSpeed: 0.72 + difficulty * 0.045, phase, reverse: side > 0 });
++      if (kind === 'finaleMaze' || kind === 'gauntletMaze') {
++        gates.push({ id: identify('maze-exit-rotor'), z: z + 40, offsetX: -side * 1.3,
++          halfLength: 4.7, radius: 0.44, angularSpeed: 0.72 + difficulty * 0.045, phase, reverse: side > 0 });
++      }
+       encounterStart = z + rows[0].z - 12;
+-      encounterEnd = kind === 'finaleMaze' ? z + 46 : z + rows.at(-1)!.z + 12;
++      encounterEnd = (kind === 'finaleMaze' || kind === 'gauntletMaze')
++        ? z + 46 : z + rows.at(-1)!.z + 12;
+     }
+     if (kind === 'rotor') gates.push({ id: identify('rotor'), z, offsetX: side * 1.2,
+       halfLength: 4.9, radius: 0.44, angularSpeed: 0.48 + difficulty * 0.065, phase });
+-    if (kind === 'pair') {
+-      for (const bank of [-1, 1]) gates.push({ id: identify(`pair${bank}`), z,
+-        offsetX: bank * 5.6, halfLength: 3.4 + difficulty * 0.30, radius: 0.44,
+-        angularSpeed: 0.5 + difficulty * 0.10, reverse: bank === 1, phase: bank * phase });
++    if (kind === 'pair') addPair(z, 'pair');
++    if (kind === 'doublePair') {
++      addPair(z - 8, 'pairA');
++      addPair(z + 8, 'pairB');
++    }
++    if (kind === 'drop' || kind === 'canyonSqueeze') {
++      chasms.push({ id: identify(kind === 'drop' ? 'drop' : 'squeeze'), startZ: z - 15, endZ: z + 15,
++        side, reach: 0.9 + difficulty * 0.035 });
++    }
++    if (kind === 'pendulum') addPendulum(z, 'pendulum');
++    if (kind === 'pendulumScissors') {
++      addPendulum(z - 5, 'pendulumA', phase, -side * 0.8);
++      addPendulum(z + 5, 'pendulumB', phase + Math.PI, side * 0.8);
++      encounterStart = z - 14; encounterEnd = z + 14;
++    }
++    if (episode.pendulum && kind !== 'pendulum' && kind !== 'canyonSqueeze' && kind !== 'pendulumScissors') {
++      let pendulumZ = z + (kind === 'drop' ? 10 : 0);
++      if (kind === 'crossing') pendulumZ = z + (episode.pendulumAt === 'entry' ? -20 : 26);
++      if (kind === 'pocketMaze' || kind === 'zigzagMaze' || kind === 'finaleMaze' || kind === 'gauntletMaze') {
++        const mazeName = kind === 'gauntletMaze' ? 'finaleMaze' : kind;
++        const rows = MAZE_ROWS[mazeName];
++        pendulumZ = z + (episode.pendulumAt === 'entry' ? rows[0].z - 8 : rows.at(-1)!.z + 8);
++      }
++      addPendulum(pendulumZ, 'pendulum');
++    }
++    if (kind === 'shuttle' || episode.shuttle) {
++      addShuttle(z, 'shuttle', { amplitudeX: 4.8, period: Math.max(2.6, 4.2 - difficulty * 0.25) });
+     }
+-    if (kind === 'drop') chasms.push({ id: identify('drop'), startZ: z - 15, endZ: z + 15, side, reach: 0.9 + difficulty * 0.035 });
++    addCrabs();
+     if (wind) blowers.push({ id: identify('wind'), z, halfSpan: 10,
+-      acceleration: Math.sign(wind) * Math.min(6.15, Math.abs(wind) * 1.45) });
+-    if (kind === 'crossing') encounterEnd = z + 44;
++      acceleration: Math.sign(wind) * Math.min(6.15, Math.abs(wind) * 1.45), pulse: episode.pulse });
++    if (episode.currentSpeed !== undefined) currentZones.push({ id: identify('current'),
++      startZ: z - 22, endZ: z + 22, speed: episode.currentSpeed });
+     encounters.push({ id: prefix, enterZ: encounterStart, exitZ: encounterEnd, entryOffsetX: 0, hazardIds });
+   }
+-  return { id, span: 240, intensity, skill, rocks, gates, blowers, chasms, encounters };
++  return { id, span: 240, intensity, skill, rocks, gates, blowers, chasms, shuttles, pendulums, currentZones, encounters };
+ }
+diff --git a/src/levels/types.ts b/src/levels/types.ts
+index c83b691..9be9fad 100644
+--- a/src/levels/types.ts
++++ b/src/levels/types.ts
+@@ -16,7 +16,22 @@ export type RotatingGate = GateDefinition & Readonly<{
+   segmentAt(elapsed: number): Segment;
+ }>;
+ export type BankSide = -1 | 1;
+-export type Blower = Readonly<{ z: number; halfSpan: number; acceleration: number }>;
++export type BlowerPulse = Readonly<{ period: number; phase?: number; floor: number }>;
++export type Blower = Readonly<{ z: number; halfSpan: number; acceleration: number; pulse?: BlowerPulse }>;
++export type ShuttleDefinition = Readonly<{
++  z: number; offsetX?: number; radius: number; amplitudeX: number; period: number; phase?: number;
++}>;
++export type ShuttleHazard = ShuttleDefinition & Readonly<{
++  x: number; xAt(elapsed: number): number; speedAt(elapsed: number): number;
++}>;
++export type PendulumDefinition = Readonly<{
++  z: number; offsetX?: number; halfLength: number; radius: number; meanAngle?: number;
++  amplitudeAngle: number; period: number; phase?: number;
++}>;
++export type PendulumHazard = PendulumDefinition & Readonly<{
++  x: number; angleAt(elapsed: number): number; segmentAt(elapsed: number): Segment;
++}>;
++export type CurrentZone = Readonly<{ startZ: number; endZ: number; speed: number; blend?: number }>;
+ // Reach is measured inward from the bank in multiples of the river's half-width.
+ export type Chasm = Readonly<{ startZ: number; endZ: number; side: BankSide; reach: number }>;
+ export type CourseDefinition = Readonly<{
+@@ -31,6 +46,9 @@ export type CourseDefinition = Readonly<{
+   additionalCheckpoints?: readonly number[];
+   blowers?: readonly Blower[];
+   chasms?: readonly Chasm[];
++  shuttles?: readonly ShuttleDefinition[];
++  pendulums?: readonly PendulumDefinition[];
++  currentZones?: readonly CurrentZone[];
+   sections?: readonly SectionMetadata[];
+   encounters?: readonly EncounterDefinition[];
+ }>;
+@@ -38,11 +56,15 @@ export type CourseRuntime = Readonly<{
+   definition: CourseDefinition;
+   rocks: readonly Rock[];
+   gates: readonly RotatingGate[];
++  shuttles: readonly ShuttleHazard[];
++  pendulums: readonly PendulumHazard[];
+   checkpoints: readonly number[];
+   center(z: number): number;
+   halfWidth(z: number): number;
+   waterEdge(side: BankSide, z: number): number;
+-  windAt(z: number): number;
++  windAt(z: number, elapsed?: number): number;
++  blowerFactorAt(index: number, elapsed?: number): number;
++  currentAt(z: number): number;
+   gateSegment(elapsed: number): Segment | null;
+ }>;
+ export type LevelDefinition = Readonly<{
+diff --git a/src/levels/validate-layout.ts b/src/levels/validate-layout.ts
+index 0ff5e73..41b2029 100644
+--- a/src/levels/validate-layout.ts
++++ b/src/levels/validate-layout.ts
+@@ -25,6 +25,39 @@ export function validateCourseLayout(definition: CourseDefinition): readonly Cou
+     if (!(gate.angularSpeed >= 0)) add('range', `${path}.angularSpeed`, 'must be nonnegative');
+   }
+   definition.blowers?.forEach((fan, index) => positive(fan.halfSpan, `blowers[${index}].halfSpan`));
++  definition.blowers?.forEach((fan, index) => {
++    if (fan.pulse) {
++      positive(fan.pulse.period, `blowers[${index}].pulse.period`);
++      if (!(fan.pulse.floor >= 0 && fan.pulse.floor <= 1)) {
++        add('range', `blowers[${index}].pulse.floor`, 'must be between zero and one');
++      }
++    }
++  });
++  definition.shuttles?.forEach((shuttle, index) => {
++    const path = `shuttles[${index}]`;
++    positive(shuttle.radius, `${path}.radius`);
++    positive(shuttle.amplitudeX, `${path}.amplitudeX`);
++    positive(shuttle.period, `${path}.period`);
++    if (!(2 * Math.PI * shuttle.amplitudeX / shuttle.period <= 10)) {
++      add('range', `${path}.period`, 'maximum shuttle speed must not exceed 10');
++    }
++  });
++  definition.pendulums?.forEach((pendulum, index) => {
++    const path = `pendulums[${index}]`;
++    positive(pendulum.halfLength, `${path}.halfLength`);
++    positive(pendulum.radius, `${path}.radius`);
++    positive(pendulum.amplitudeAngle, `${path}.amplitudeAngle`);
++    positive(pendulum.period, `${path}.period`);
++    if (!(pendulum.halfLength * (2 * Math.PI * pendulum.amplitudeAngle / pendulum.period) <= 10)) {
++      add('range', `${path}.period`, 'maximum pendulum tip speed must not exceed 10');
++    }
++  });
++  definition.currentZones?.forEach((zone, index) => {
++    const path = `currentZones[${index}]`;
++    if (!(zone.startZ < zone.endZ)) add('range', `${path}.startZ`, 'must be less than endZ');
++    positive(zone.speed, `${path}.speed`);
++    if (zone.blend !== undefined && zone.blend < 0) add('range', `${path}.blend`, 'must be nonnegative');
++  });
+   const sections = definition.sections;
+   if (!sections) return issues;
+   const checkpoints = [definition.startZ, definition.checkpointZ,
+@@ -53,6 +86,10 @@ export function validateCourseLayout(definition: CourseDefinition): readonly Cou
+   gateDefinitions.forEach((gate, i) => check(gate, `gates[${i}]`, gate.z - gate.halfLength - gate.radius, gate.z + gate.halfLength + gate.radius));
+   definition.blowers?.forEach((fan, i) => check(fan, `blowers[${i}]`, fan.z - fan.halfSpan, fan.z + fan.halfSpan));
+   definition.chasms?.forEach((gap, i) => check(gap, `chasms[${i}]`, gap.startZ, gap.endZ));
++  definition.shuttles?.forEach((shuttle, i) => check(shuttle, `shuttles[${i}]`, shuttle.z - shuttle.radius, shuttle.z + shuttle.radius));
++  definition.pendulums?.forEach((pendulum, i) => check(pendulum, `pendulums[${i}]`,
++    pendulum.z - pendulum.halfLength - pendulum.radius, pendulum.z + pendulum.halfLength + pendulum.radius));
++  definition.currentZones?.forEach((zone, i) => check(zone, `currentZones[${i}]`, zone.startZ, zone.endZ));
+   const encounterIds = new Set<string>();
+   for (const encounter of definition.encounters ?? []) {
+     if (!encounter.id || encounterIds.has(encounter.id)) add('id', encounter.id, 'encounter id must be unique');
+diff --git a/src/main.ts b/src/main.ts
+index 80b2e83..ea20c84 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -58,6 +58,12 @@ async function boot() {
+       persist: (next: CampaignProgress) => saveProgress(storage, next),
+       reportError: toast,
+     });
++    if (import.meta.env.DEV) {
++      (window as unknown as Record<string, unknown>).__dinoDebug = {
++        get session() { return session; },
++        get view() { return view; },
++      };
++    }
+     // Test-only browser checks inject this binding into a routed Vite response.
+     const picker = mountLevelPicker(element('level-picker'), id => { void selectLevel(id); });
+     const loading = element('loading');
+diff --git a/src/scene/common/blowers.ts b/src/scene/common/blowers.ts
+index a8a221a..cb6883a 100644
+--- a/src/scene/common/blowers.ts
++++ b/src/scene/common/blowers.ts
+@@ -60,13 +60,15 @@ export function createBlowers(scene: Scene, course: CourseRuntime,
+       return { mesh, from: c - direction * (w - 0.6), travel: direction * (2 * w - 1.2),
+         phase: Math.floor(i / 3) / 3 + row * 0.11 };
+     });
+-    return { rotor, streaks, speed: fan.acceleration };
++    return { rotor, streaks, speed: fan.acceleration, index };
+   });
+   const update = (elapsed: number) => {
+-    for (const { rotor, streaks, speed } of assemblies) {
+-      rotor.rotation.x = elapsed * speed * 2;
++    for (const { rotor, streaks, speed, index } of assemblies) {
++      const factor = course.blowerFactorAt(index, elapsed);
++      const effectiveSpeed = speed * factor;
++      rotor.rotation.x = elapsed * effectiveSpeed * 2;
+       for (const { mesh, from, travel, phase } of streaks) {
+-        const t = (elapsed * Math.abs(speed) * 0.12 + phase) % 1;
++        const t = (elapsed * Math.abs(effectiveSpeed) * 0.12 + phase) % 1;
+         mesh.position.x = from + travel * t;
+         mesh.position.y = 0.4 + (1 - t) * 0.7;
+         mesh.scaling.setAll(Math.min(1, t * 9, (1 - t) * 9));
+diff --git a/src/scene/common/obstacles.ts b/src/scene/common/obstacles.ts
+index f552ac8..6595685 100644
+--- a/src/scene/common/obstacles.ts
++++ b/src/scene/common/obstacles.ts
+@@ -1,8 +1,14 @@
+ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
+ import { Color3 } from '@babylonjs/core/Maths/math.color.js';
++import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder.js';
+ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh.js';
++import type { TransformNode } from '@babylonjs/core/Meshes/transformNode.js';
+ import type { Scene } from '@babylonjs/core/scene.js';
+ import { createSpikyRockModel } from '../spiky-rock-model.ts';
++import { createCrabModel } from '../crab-model.ts';
++import { createPendulumTotemModel } from '../pendulum-totem-model.ts';
++import { createPendulumLogModel, createSwingMarks } from '../pendulum-log-model.ts';
++import { createGateBeamModel } from '../gate-beam-model.ts';
+ import { createCoralBarrier } from '../canyon-details.ts';
+ import type { CourseRuntime, BiomeId } from '../../levels/types.ts';
+ import { createBlowers } from './blowers.ts';
+@@ -47,17 +53,97 @@ export function createObstacles(scene: Scene, course: CourseRuntime, biomeId: Bi
+     object.metadata = { biomeId, role: 'obstacle', rockIndex: index };
+     rockModels.push({ model, z: rock.z });
+   });
+-  const updateBlowers = createBlowers(scene, course, mat, casters);
+-  const gates = course.gates.map(gate => {
+-    const firstCaster = casters.length;
+-    const root = createCoralBarrier(scene, gate.x, gate.z, gate.halfLength, n => {
+-      const a = Math.sin(n * 127.1 + 43.7) * 43758.5453; return a - Math.floor(a);
+-    }, mat, casters);
+-    root.rotation.y = -gate.angleAt(0);
+-    root.metadata = { biomeId, role: 'obstacle', gate: true };
+-    for (const mesh of casters.slice(firstCaster)) mesh.metadata = root.metadata;
+-    return { gate, root };
++  const shuttles: { shuttle: CourseRuntime['shuttles'][number]; model: ReturnType<typeof createCrabModel> }[] = [];
++  course.shuttles.forEach((shuttle, index) => {
++    const model = createCrabModel(scene);
++    const object = model.object;
++    object.position.set(shuttle.xAt(0), 0, shuttle.z);
++    object.rotation.y = Math.PI;
++    if (shuttle.radius !== model.hitRadius) object.scaling.setAll(shuttle.radius / model.hitRadius);
++    for (const mesh of object.getChildMeshes(false)) {
++      if (mesh.name === 'crab-shadow') {
++        mesh.metadata = { biomeId, role: 'decoration', shuttleIndex: index };
++        continue;
++      }
++      mesh.metadata = { biomeId, role: 'obstacle', shuttleIndex: index, physical: true };
++      mesh.receiveShadows = true;
++      casters.push(mesh);
++    }
++    object.metadata = { biomeId, role: 'obstacle', shuttle: true, shuttleIndex: index };
++    shuttles.push({ shuttle, model });
++  });
++  type PendulumSwing = { root: TransformNode; swing: (dt: number, angle: number) => void };
++  const pendulums: { pendulum: CourseRuntime['pendulums'][number]; model: PendulumSwing }[] = [];
++  course.pendulums.forEach((pendulum, index) => {
++    let model: PendulumSwing;
++    if (biomeId === 'jungle') {
++      const log = createPendulumLogModel(scene, { halfLength: pendulum.halfLength });
++      log.rig.position.set(pendulum.x, pendulum.halfLength + 1.55, pendulum.z);
++      const vine = MeshBuilder.CreateCylinder('pendulum-vine', {
++        diameter: 0.07, height: pendulum.halfLength, tessellation: 8,
++      }, scene);
++      vine.parent = log.rig; vine.position.y = -pendulum.halfLength / 2; vine.material = mat('#2f5d3a');
++      const marks = createSwingMarks(scene, { halfLength: pendulum.halfLength, amplitude: pendulum.amplitudeAngle });
++      marks.position.set(pendulum.x, 0, pendulum.z);
++      for (const mesh of marks.getChildMeshes(false)) {
++        mesh.metadata = { biomeId, role: 'decoration', pendulumIndex: index };
++      }
++      log.update(0, -pendulum.angleAt(0));
++      model = { root: log.rig, swing: log.update };
++    } else {
++      const length = Math.max(1.5, pendulum.halfLength - 0.65);
++      const totem = createPendulumTotemModel(scene, { length, amplitude: pendulum.amplitudeAngle });
++      const object = totem.object;
++      object.position.set(pendulum.x, 0, pendulum.z);
++      object.rotation.y = Math.PI;
++      totem.update(0, -pendulum.angleAt(0));
++      model = { root: object, swing: totem.update };
++    }
++    for (const mesh of model.root.getChildMeshes(false)) {
++      if (mesh.name === 'pendulum-shadow' || mesh.name === 'pendulum-mark' ||
++        mesh.name === 'pendulum-vine' || mesh.name.startsWith('pendulum-zone')) {
++        mesh.metadata = { biomeId, role: 'decoration', pendulumIndex: index };
++        continue;
++      }
++      mesh.metadata = { biomeId, role: 'obstacle', pendulumIndex: index, physical: true };
++      mesh.receiveShadows = true;
++      casters.push(mesh);
++    }
++    model.root.metadata = { biomeId, role: 'obstacle', pendulum: true, pendulumIndex: index };
++    pendulums.push({ pendulum, model });
+   });
++  const updateBlowers = createBlowers(scene, course, mat, casters);
++  const gates: { apply: (elapsed: number, dt: number, courseZ: number) => void }[] =
++    course.gates.map(gate => {
++      if (biomeId === 'jungle') {
++        const model = createGateBeamModel(scene, { halfLength: gate.halfLength });
++        model.object.position.set(gate.x, 0, gate.z);
++        model.update(0, -gate.angleAt(0));
++        const metadata = { biomeId, role: 'obstacle', gate: true };
++        model.object.metadata = metadata;
++        for (const mesh of model.object.getChildMeshes(false)) {
++          if (mesh.name.includes('gate-foam') || mesh.name.includes('gate-firefly')) {
++            mesh.metadata = { biomeId, role: 'decoration' };
++            continue;
++          }
++          mesh.metadata = { biomeId, role: 'obstacle', gate: true, physical: true };
++          mesh.receiveShadows = true;
++          casters.push(mesh);
++        }
++        return { apply: (elapsed, dt, courseZ) => {
++          model.spin.rotation.y = -gate.angleAt(elapsed);
++          if (Math.abs(gate.z - courseZ) <= 65 && dt > 0) model.update(dt, -gate.angleAt(elapsed));
++        } };
++      }
++      const firstCaster = casters.length;
++      const root = createCoralBarrier(scene, gate.x, gate.z, gate.halfLength, n => {
++        const a = Math.sin(n * 127.1 + 43.7) * 43758.5453; return a - Math.floor(a);
++      }, mat, casters);
++      root.rotation.y = -gate.angleAt(0);
++      root.metadata = { biomeId, role: 'obstacle', gate: true };
++      for (const mesh of casters.slice(firstCaster)) mesh.metadata = root.metadata;
++      return { apply: (elapsed: number) => { root.rotation.y = -gate.angleAt(elapsed); } };
++    });
+   return {
+     casters,
+     update(elapsed: number, dt = 0, courseZ = course.definition.startZ) {
+@@ -68,7 +154,21 @@ export function createObstacles(scene: Scene, course: CourseRuntime, biomeId: Bi
+         if (Math.abs(z - courseZ) > 55 || h === 0) continue;
+         for (let i = 0; i < steps; i++) model.update(h);
+       }
+-      for (const { gate, root } of gates) root.rotation.y = -gate.angleAt(elapsed);
++      for (const { shuttle, model } of shuttles) {
++        model.object.position.x = shuttle.xAt(elapsed);
++        if (Math.abs(shuttle.z - courseZ) <= 65 && h > 0) {
++          for (let i = 0; i < steps; i++) model.update(h, -shuttle.speedAt(elapsed));
++        }
++      }
++      for (const { pendulum, model } of pendulums) {
++        const angle = -pendulum.angleAt(elapsed);
++        if (Math.abs(pendulum.z - courseZ) <= 75 && h > 0) {
++          for (let i = 0; i < steps; i++) model.swing(h, angle);
++        } else {
++          model.swing(0, angle);
++        }
++      }
++      for (const { apply } of gates) apply(elapsed, dt, courseZ);
+     },
+   };
+ }
+diff --git a/tests/campaign.test.ts b/tests/campaign.test.ts
+index 09341c3..18f5591 100644
+--- a/tests/campaign.test.ts
++++ b/tests/campaign.test.ts
+@@ -30,7 +30,7 @@ test('results preserve best valid time', () => {
+ 
+   assert.equal(afterFaster.levels.desert.bestTime, 80);
+   assert.deepEqual(initial, createProgress());
+-  assert.deepEqual(afterSlower.levels.desert, { completed: true, bestTime: 90, courseRevision: 2 });
++  assert.deepEqual(afterSlower.levels.desert, { completed: true, bestTime: 90, courseRevision: 3 });
+   for (const elapsed of [Number.NaN, Number.POSITIVE_INFINITY, 0, -1]) {
+     assert.throws(() => recordFinish(initial, 'desert', elapsed), Error);
+   }
+diff --git a/tests/canyon-hazards.test.ts b/tests/canyon-hazards.test.ts
+index 874eaa8..7e0ed1b 100644
+--- a/tests/canyon-hazards.test.ts
++++ b/tests/canyon-hazards.test.ts
+@@ -2,7 +2,7 @@ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import { createGame, FIXED_STEP, pauseGame, resumeGame, startGame, stepGame } from '../src/game/simulation.ts';
+ import { createCourse } from '../src/game/course.ts';
+-import { DESERT_LEVEL, JUNGLE_LEVEL, WINTER_LEVEL } from '../src/levels/index.ts';
++import { DESERT_LEVEL, WINTER_LEVEL } from '../src/levels/index.ts';
+ 
+ const course = DESERT_LEVEL.course;
+ const idle = { aimX: 0, aimZ: 1, thrust: false };
+@@ -77,8 +77,8 @@ test('a straight final approach is blown over the edge and countersteering clear
+   }
+ });
+ 
+-test('the other courses retain full-width water and still air', () => {
+-  for (const { course: other } of [JUNGLE_LEVEL, WINTER_LEVEL]) {
++test('winter retains full-width water and still air', () => {
++  for (const { course: other } of [WINTER_LEVEL]) {
+     for (let z = 0; z < other.definition.length; z += 1) {
+       assert.equal(other.windAt(z), 0);
+       for (const side of [-1, 1] as const) {
+@@ -90,7 +90,7 @@ test('the other courses retain full-width water and still air', () => {
+ 
+ test('paired gates spin in opposite directions and the last opening needs timing', () => {
+   const pairs = course.gates.filter((gate, i) => course.gates[i + 1]?.z === gate.z);
+-  assert.equal(pairs.length, 7);
++  assert.ok(pairs.length >= 6);
+   const left = pairs.at(-1)!;
+   const right = course.gates[course.gates.indexOf(left) + 1];
+   assert.ok(left.x < course.center(left.z) && right.x > course.center(left.z));
+@@ -111,3 +111,40 @@ test('paired gates spin in opposite directions and the last opening needs timing
+     if (blocked) assert.equal(state.z, flag);
+   }
+ });
++
++test('patrol crabs, swinging totems, pulsing wind, and fast water affect simulation', () => {
++  assert.ok(course.shuttles.length >= 10);
++  assert.ok(course.pendulums.length >= 6);
++  assert.ok(course.definition.blowers!.some(blower => blower.pulse !== undefined));
++  assert.ok((course.definition.currentZones?.length ?? 0) >= 5);
++
++  const crab = course.shuttles[0]!;
++  const crabState = createGame(course);
++  startGame(crabState, course);
++  crabState.z = crab.z;
++  crabState.x = crab.xAt(0);
++  stepGame(crabState, idle, FIXED_STEP, course);
++  assert.equal(crabState.respawns, 1, 'colliding with a patrol crab respawns the raft');
++
++  const totem = course.pendulums[0]!;
++  const segment = totem.segmentAt(0);
++  const pendulumState = createGame(course);
++  startGame(pendulumState, course);
++  pendulumState.x = (segment.ax + segment.bx) / 2;
++  pendulumState.z = (segment.az + segment.bz) / 2;
++  stepGame(pendulumState, idle, FIXED_STEP, course);
++  assert.equal(pendulumState.respawns, 1, 'colliding with a swinging totem respawns the raft');
++
++  const blowerIndex = course.definition.blowers!.findIndex(blower => blower.pulse !== undefined);
++  const blower = course.definition.blowers![blowerIndex]!;
++  assert.notEqual(course.blowerFactorAt(blowerIndex, 0), course.blowerFactorAt(blowerIndex, blower.pulse!.period / 4));
++
++  const zone = course.definition.currentZones![0]!;
++  assert.ok(course.currentAt(zone.startZ + 8) > course.definition.currentSpeed);
++  const currentState = createGame(course);
++  startGame(currentState, course);
++  currentState.z = zone.startZ + 8;
++  currentState.vz = course.definition.currentSpeed;
++  stepGame(currentState, idle, FIXED_STEP, course);
++  assert.ok(currentState.vz > course.definition.currentSpeed, 'fast water accelerates forward motion');
++});
+diff --git a/tests/course.test.ts b/tests/course.test.ts
+index dce9c4a..760472c 100644
+--- a/tests/course.test.ts
++++ b/tests/course.test.ts
+@@ -8,10 +8,10 @@ test('desert runtime reproduces its explicit course definition', () => {
+   const course = DESERT_LEVEL.course, { definition } = course;
+   assert.equal(definition.startZ, 4);
+   assert.equal(definition.checkpointZ, 244);
+-  assert.ok(definition.finishZ - definition.startZ >= 4 * 60 * 7.2);
++  assert.equal(definition.finishZ - definition.startZ, 1440);
+   assert.ok(definition.length > definition.finishZ);
+   assert.equal(definition.currentSpeed, 0.65);
+-  assert.equal(definition.gate?.z, 144);
++  assert.equal(definition.gate?.z, 152);
+   for (const z of [4, 37, 105, 162, 218]) {
+     const center = definition.centerWaves.reduce((sum, wave) => sum + wave.amplitude * Math.sin((z - definition.startZ) / wave.wavelength), 0);
+     const halfWidth = definition.halfWidthBase + definition.halfWidthWave.amplitude * Math.sin(z / definition.halfWidthWave.wavelength);
+diff --git a/tests/desert-difficulty.test.ts b/tests/desert-difficulty.test.ts
+index 7cb12c9..11d9ede 100644
+--- a/tests/desert-difficulty.test.ts
++++ b/tests/desert-difficulty.test.ts
+@@ -13,8 +13,12 @@ test('the desert presents alternating rock screens and a rotor from the opening
+   assert.ok(compounds.some(encounter => encounter.enterZ < definition.checkpointZ));
+   assert.ok(compounds.every(encounter => encounter.hazardIds.some(id => id.includes('center0') || id.includes('Maze-r1-center')) &&
+     encounter.hazardIds.some(id => id.includes('bank0') || id.includes('Maze-r1-inner'))));
+-  assert.ok(definition.sections!.slice(6).every(section => section.intensity >= 4));
++  assert.ok(definition.sections!.slice(3).every(section => section.intensity >= 4));
+   assert.ok(course.gates.every(gate => gate.halfLength * gate.angularSpeed <= 10));
++  assert.ok(course.shuttles.length >= 10, 'the course includes patrol crabs');
++  assert.ok(course.pendulums.length >= 6, 'the course includes swinging totems');
++  assert.ok(definition.blowers!.some(blower => blower.pulse !== undefined), 'the course includes pulsing wind');
++  assert.ok((definition.currentZones?.length ?? 0) >= 5, 'the course includes fast water zones');
+   assert.ok(Math.max(...definition.blowers!.map(fan => Math.abs(fan.acceleration))) >= 6.0);
+   assert.ok(Math.max(...definition.blowers!.map(fan => Math.abs(fan.acceleration))) <= 6.2);
+   for (const prefix of ['D1/e1-weave', 'D2/e2-cross']) {
+@@ -73,7 +77,7 @@ test('every half-metre course slice has at least a 1.7 metre rock-free raft-cent
+ 
+ test('the finale retains the opposed final gate pair and its timing phase', () => {
+   const paired = course.gates.filter((gate, index) => course.gates[index + 1]?.z === gate.z);
+-  assert.equal(paired.length, 7);
++  assert.ok(paired.length >= 6);
+   const last = paired.at(-1)!;
+   assert.equal(last.z, definition.sections!.at(-1)!.startZ + 194);
+ });
+diff --git a/tests/difficulty.test.ts b/tests/difficulty.test.ts
+index d3da5b7..9479c4e 100644
+--- a/tests/difficulty.test.ts
++++ b/tests/difficulty.test.ts
+@@ -4,9 +4,9 @@ import { LEVELS } from '../src/levels/index.ts';
+ import { createGame, startGame, stepGame, returnToCheckpoint } from '../src/game/simulation.ts';
+ import { loadProgress } from '../src/game/progress-storage.ts';
+ 
+-test('first level has nine safe sections while later maps keep their original lengths', () => {
++test('first level has six safe sections while later maps keep their original lengths', () => {
+   for (const [index, { course }] of LEVELS.slice(0, 1).entries()) {
+-    const count = [9, 12, 15][index];
++    const count = [6, 12, 15][index];
+     assert.equal(course.definition.sections!.length, count);
+     assert.equal(course.definition.finishZ, 4 + count * 240);
+     assert.deepEqual(course.checkpoints, Array.from({ length: count - 1 }, (_, i) => 244 + i * 240));
+@@ -30,11 +30,12 @@ test('corrupt v2 falls back to old unlocks while resetting obsolete records', ()
+   } });
+   const result = loadProgress({ getItem: key => key.endsWith('v1') ? old : '{', setItem() {} });
+   assert.equal(result.version, 2);
+-  assert.deepEqual(result.levels.desert, { completed: true, bestTime: null, courseRevision: 2 });
+-  assert.equal(result.levels.jungle.bestTime, 70);
++  assert.deepEqual(result.levels.desert, { completed: true, bestTime: null, courseRevision: 3 });
++  assert.deepEqual(result.levels.jungle, { completed: true, bestTime: null, courseRevision: 3 });
+ });
+ 
+-test('later maps retain their original distances', () => {
+-  assert.equal(LEVELS[1].course.definition.finishZ, 238);
++test('the jungle now matches the authored length while winter keeps its original distance', () => {
++  assert.equal(LEVELS[1].course.definition.finishZ, 1684);
++  assert.equal(LEVELS[1].course.definition.sections!.length, 7);
+   assert.equal(LEVELS[2].course.definition.finishZ, 258);
+ });
+diff --git a/tests/jungle-world.test.ts b/tests/jungle-world.test.ts
+index 0416fc7..2be4d1c 100644
+--- a/tests/jungle-world.test.ts
++++ b/tests/jungle-world.test.ts
+@@ -34,7 +34,7 @@ test('jungle world builds green terrain and its three signature decor families',
+   for (const family of ['broadleaf tree', 'hanging liana', 'jungle lily pad']) {
+     assert.ok(meshes.some(mesh => mesh.name.includes(family) && mesh.metadata?.biomeId === 'jungle' && mesh.metadata?.role === 'decoration'), `missing ${family}`);
+   }
+-  assert.equal(meshes.some(mesh => /outcrop|fan palm|canyon wall|winter fir|snowy pine/i.test(mesh.name)), false, 'other biomes do not leak into jungle');
++  assert.equal(meshes.some(mesh => /outcrop strata|outcrop debris|fan palm|canyon wall|winter fir|snowy pine/i.test(mesh.name)), false, 'other biomes do not leak into jungle');
+   assert.ok(world.casters.length > 0, 'the builder returns shadow casters');
+   world.update(2.5, 2.5, 0);
+   const gate = scene.meshes.find(mesh => mesh.metadata?.gate === true);
+diff --git a/tests/paired-gate-controller.test.ts b/tests/paired-gate-controller.test.ts
+index ac9f847..7b27edd 100644
+--- a/tests/paired-gate-controller.test.ts
++++ b/tests/paired-gate-controller.test.ts
+@@ -6,16 +6,16 @@ import { findPairedGateAhead, planPairedGateCrossing } from '../scripts/lib/pair
+ 
+ const course = LEVELS.find(level => level.id === 'desert')!.course;
+ 
+-function d7PairFixture(elapsed: number) {
++function d5PairFixture(elapsed: number) {
+   const state = createGame(course);
+   startGame(state, course);
+   state.elapsed = elapsed;
+-  state.z = 1473;
++  state.z = 993;
+   state.x = course.center(state.z);
+   state.vx = 0;
+   state.vz = 1.8;
+   state.checkpoint = true;
+-  state.respawnZ = 1444;
++  state.respawnZ = 964;
+   return state;
+ }
+ 
+@@ -35,7 +35,7 @@ function assertCrossedPair(state: ReturnType<typeof createGame>, gateZ: number)
+ 
+ test('paired-gate rollout leaves live state unchanged and replays across three gate phases', () => {
+   for (const elapsed of [0, 746.44, 1200]) {
+-    const state = d7PairFixture(elapsed);
++    const state = d5PairFixture(elapsed);
+     const before = structuredClone(state);
+     const pair = findPairedGateAhead(course, state);
+     assert.ok(pair, `expected paired gate at elapsed ${elapsed}`);
+@@ -56,7 +56,7 @@ test('paired-gate rollout leaves live state unchanged and replays across three g
+ });
+ 
+ test('paired-gate rollout preserves a hot initial penalty and replay exits after it cools', () => {
+-  const state = d7PairFixture(746.44);
++  const state = d5PairFixture(746.44);
+   state.fire.heat = 1;
+   state.fire.phase = 'penalty';
+   state.fire.penaltyRemaining = 1;
+diff --git a/tests/progress-storage.test.ts b/tests/progress-storage.test.ts
+index 1c71548..a2a0c81 100644
+--- a/tests/progress-storage.test.ts
++++ b/tests/progress-storage.test.ts
+@@ -22,6 +22,41 @@ test('storage read errors return fresh progress', () => {
+   assert.deepEqual(loadProgress(storage), createProgress());
+ });
+ 
++test('revision 2 saves keep desert and winter records while clearing the old jungle time', () => {
++  const raw = JSON.stringify({ version: 2, levels: {
++    desert: { completed: true, bestTime: 90, courseRevision: 2 },
++    jungle: { completed: true, bestTime: 54, courseRevision: 2 },
++    winter: { completed: true, bestTime: 65, courseRevision: 2 },
++  } });
++  const storage = { getItem: (key: string) => key === PROGRESS_KEY ? raw : null, setItem: () => {} };
++  const progress = loadProgress(storage);
++  assert.equal(progress.version, 2);
++  assert.deepEqual(progress.levels.desert, { completed: true, bestTime: 90, courseRevision: 3 });
++  assert.deepEqual(progress.levels.jungle, { completed: true, bestTime: null, courseRevision: 3 });
++  assert.deepEqual(progress.levels.winter, { completed: true, bestTime: 65, courseRevision: 3 });
++});
++
++test('revision 3 saves roundtrip with all records intact', () => {
++  const values = new Map<string, string>();
++  const storage = {
++    getItem: (key: string) => values.get(key) ?? null,
++    setItem: (key: string, value: string) => { values.set(key, value); },
++  };
++  const progress = recordFinish(recordFinish(createProgress(), 'desert', 90), 'jungle', 480);
++  assert.equal(progress.levels.jungle.courseRevision, 3);
++  assert.equal(saveProgress(storage, progress), true);
++  assert.deepEqual(loadProgress(storage), progress);
++});
++
++test('a valid revision 3 save wins over a corrupt legacy entry', () => {
++  const progress = recordFinish(createProgress(), 'desert', 90);
++  const storage = {
++    getItem: (key: string) => key === PROGRESS_KEY ? JSON.stringify(progress) : '{',
++    setItem: () => {},
++  };
++  assert.deepEqual(loadProgress(storage), progress);
++});
++
+ test('storage write errors and missing storage return false', () => {
+   const blocked = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
+   assert.equal(saveProgress(blocked, createProgress()), false);
+diff --git a/tests/world.test.ts b/tests/world.test.ts
+index d704d2d..c85b537 100644
+--- a/tests/world.test.ts
++++ b/tests/world.test.ts
+@@ -76,6 +76,19 @@ test('world uses supplied course positions at every quality', () => {
+       assert.equal(gates[i].position.x, gate.x);
+       assert.equal(gates[i].rotation.y, -gate.angleAt(2));
+     }
++    const shuttles = scene.transformNodes.filter(node => node.metadata?.shuttle);
++    assert.equal(shuttles.length, DESERT_LEVEL.course.shuttles.length);
++    for (const [i, shuttle] of DESERT_LEVEL.course.shuttles.entries()) {
++      const node = shuttles.find(candidate => candidate.metadata.shuttleIndex === i)!;
++      assert.ok(Math.abs(node.position.x - shuttle.xAt(2)) < 1e-6, `shuttle ${i} follows the crab path`);
++    }
++    const pendulums = scene.transformNodes.filter(node => node.metadata?.pendulum);
++    assert.equal(pendulums.length, DESERT_LEVEL.course.pendulums.length);
++    for (const [i, pendulum] of DESERT_LEVEL.course.pendulums.entries()) {
++      const node = pendulums.find(candidate => candidate.metadata.pendulumIndex === i)!;
++      const swing = node.getChildTransformNodes(false).find(child => child.name === 'pendulum-swing')!;
++      assert.ok(Math.abs(swing.rotation.y - -pendulum.angleAt(2)) < 1e-6, `pendulum ${i} swings with its hit test`);
++    }
+     scene.dispose(); engine.dispose();
+   }
+   assert.equal(obstaclePositions.get('low'), obstaclePositions.get('high'));

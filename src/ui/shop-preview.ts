@@ -1,3 +1,4 @@
+import { t } from '../i18n.ts';
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera.js';
 import { Engine } from '@babylonjs/core/Engines/engine.js';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight.js';
@@ -43,9 +44,9 @@ export function mountShopPreview(dialog: HTMLDialogElement, canvas: HTMLCanvasEl
       model = createSkinnedDino(scene!, id);
       selected = id;
     }
-    const name = id === 'default' ? 'Стандартный скин' : skinDefinition(id).name;
+    const name = id === 'default' ? t('Стандартный скин') : t(skinDefinition(id).name);
     label.textContent = name;
-    canvas.setAttribute('aria-label', `Предпросмотр: ${name}. Потяни, чтобы повернуть.`);
+    canvas.setAttribute('aria-label', t(`Предпросмотр: ${name}. Потяни, чтобы повернуть.`));
     canvas.dataset.skinId = id;
     for (const button of dialog.querySelectorAll<HTMLButtonElement>('[data-preview-skin-id]')) {
       button.setAttribute('aria-pressed', String(button.dataset.previewSkinId === id));

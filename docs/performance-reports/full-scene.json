@@ -1,0 +1,140 @@
+[
+  {
+    "levelId": "desert",
+    "quality": "high",
+    "renderSize": [
+      2880,
+      1800
+    ],
+    "meshes": 18810,
+    "materials": 114,
+    "geometries": 6849,
+    "candidates": 18810,
+    "nearbyShadowCasters": null,
+    "shadowCasters": 11570,
+    "gpu": {
+      "vendor": "Google Inc. (Apple)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    },
+    "results": [
+      {
+        "z": 4,
+        "fire": false,
+        "cpuMeanMs": 24.415833331644535,
+        "cpuP95Ms": 25.599999994039536,
+        "fps": 30.000750018750466,
+        "frameP95Ms": 33.400000000000546,
+        "drawCalls": 6260,
+        "activeMeshes": 393,
+        "candidates": 18810,
+        "nearbyShadowCasters": null
+      },
+      {
+        "z": 730,
+        "fire": true,
+        "cpuMeanMs": 25.15166666582227,
+        "cpuP95Ms": 26.700000017881393,
+        "fps": 30.001500075003754,
+        "frameP95Ms": 33.399999999999636,
+        "drawCalls": 6267.5,
+        "activeMeshes": 497.975,
+        "candidates": 18810,
+        "nearbyShadowCasters": null
+      },
+      {
+        "z": 244,
+        "fire": false,
+        "cpuMeanMs": 25.187500000745057,
+        "cpuP95Ms": 26.80000001192093,
+        "fps": 30.00075001875046,
+        "frameP95Ms": 33.400000000001455,
+        "drawCalls": 6263,
+        "activeMeshes": 443.14166666666665,
+        "candidates": 18810,
+        "nearbyShadowCasters": null
+      },
+      {
+        "z": 1440,
+        "fire": false,
+        "cpuMeanMs": 24.45333333412806,
+        "cpuP95Ms": 25.599999994039536,
+        "fps": 30.00075001875046,
+        "frameP95Ms": 33.400000000001455,
+        "drawCalls": 6173,
+        "activeMeshes": 297,
+        "candidates": 18810,
+        "nearbyShadowCasters": null
+      }
+    ]
+  },
+  {
+    "levelId": "winter",
+    "quality": "high",
+    "renderSize": [
+      2880,
+      1800
+    ],
+    "meshes": 9140,
+    "materials": 320,
+    "geometries": 9066,
+    "candidates": 9140,
+    "nearbyShadowCasters": null,
+    "shadowCasters": 6664,
+    "gpu": {
+      "vendor": "Google Inc. (Apple)",
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+    },
+    "results": [
+      {
+        "z": 4,
+        "fire": false,
+        "cpuMeanMs": 17.325833336263894,
+        "cpuP95Ms": 18.80000001192093,
+        "fps": 30.001500075003747,
+        "frameP95Ms": 33.400000000000546,
+        "drawCalls": 6791,
+        "activeMeshes": 292,
+        "candidates": 9140,
+        "nearbyShadowCasters": null
+      },
+      {
+        "z": 610,
+        "fire": true,
+        "cpuMeanMs": 19.01333333328366,
+        "cpuP95Ms": 22.599999994039536,
+        "fps": 30.000750018750473,
+        "frameP95Ms": 33.400000000001455,
+        "drawCalls": 6994.691666666667,
+        "activeMeshes": 465.2416666666667,
+        "candidates": 9140,
+        "nearbyShadowCasters": null
+      },
+      {
+        "z": 326,
+        "fire": false,
+        "cpuMeanMs": 18.923333334177734,
+        "cpuP95Ms": 20.799999982118607,
+        "fps": 30.000750018750484,
+        "frameP95Ms": 33.400000000001455,
+        "drawCalls": 6835.391666666666,
+        "activeMeshes": 323.35833333333335,
+        "candidates": 9140,
+        "nearbyShadowCasters": null
+      },
+      {
+        "z": 1200,
+        "fire": false,
+        "cpuMeanMs": 19.745833333581686,
+        "cpuP95Ms": 24.099999994039536,
+        "fps": 30.00075001875046,
+        "frameP95Ms": 33.400000000001455,
+        "drawCalls": 6716,
+        "activeMeshes": 217,
+        "candidates": 9140,
+        "nearbyShadowCasters": null
+      }
+    ]
+  }
+]

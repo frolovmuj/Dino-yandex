@@ -88,7 +88,8 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
     if (s.z < 0) { s.z = 0; s.vz = Math.abs(s.vz) * 0.3; }
     let hitRock = false;
     for (const rock of course.rocks) {
-      if (Math.hypot(s.x - rock.x, s.z - rock.z) < s.radius + rock.radius) { hitRock = true; break; }
+      const dz = s.z - rock.z, reach = s.radius + rock.radius;
+      if (Math.abs(dz) < reach && Math.hypot(s.x - rock.x, dz) < reach) { hitRock = true; break; }
     }
     if (hitRock) {
       s.crashTime = 0; s.vx = 0; s.vz = 0;
@@ -119,8 +120,10 @@ export function stepGame(s: GameState, input: GameInput, dt: number, course: Cou
       hitsWinterHazard(hazard, course.center(hazard.z), s.x, s.z, s.radius, s.elapsed));
     const gateHit = !winterHit && course.gates.some(gate => hitsSegment(s, gate));
     const pendulumHit = !winterHit && !gateHit && course.pendulums.find(pendulum => hitsSegment(s, pendulum));
-    const crabHit = !winterHit && !gateHit && !pendulumHit && course.shuttles.some(shuttle =>
-      Math.hypot(s.x - shuttle.xAt(s.elapsed), s.z - shuttle.z) < s.radius + shuttle.radius);
+    const crabHit = !winterHit && !gateHit && !pendulumHit && course.shuttles.some(shuttle => {
+      const dz = s.z - shuttle.z, reach = s.radius + shuttle.radius;
+      return Math.abs(dz) < reach && Math.hypot(s.x - shuttle.xAt(s.elapsed), dz) < reach;
+    });
     if (winterHit || gateHit || pendulumHit || crabHit) {
       const cause: RespawnCause = winterHit?.kind ?? (gateHit ? 'gate' : pendulumHit ? (pendulumHit.motion === 'hanging-log' ? 'hanging-log' : 'pendulum') : 'crab');
       returnToCheckpoint(s, course, cause); break;

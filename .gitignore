@@ -5,3 +5,6 @@ dist/
 artifacts/
 *.log
 .env*.local
+.pnp.*
+.yarn/
+*.pid

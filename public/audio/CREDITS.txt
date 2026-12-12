@@ -1,0 +1,14 @@
+DINO DRIFT audio
+
+river-music.mp3: Happy Loop by wipics, CC0 / Public Domain.
+Source: https://opengameart.org/content/happy-loop
+
+fire.mp3: Fireplace Sound loop by PagDev, CC0.
+Source: https://opengameart.org/content/fireplace-sound-loop
+Converted from the original WAV to MP3.
+
+click, checkpoint, finish, bump, overheat, respawn, ash:
+Interface Sounds by Kenney, CC0. Converted from Ogg to MP3.
+Source: https://kenney.nl/assets/interface-sounds
+Mirror: https://opengameart.org/content/interface-sounds
+See kenney-license.txt.

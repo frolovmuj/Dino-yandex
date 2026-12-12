@@ -195,7 +195,9 @@ kbd { display: inline-block; min-width: 40px; padding: 4px 7px; border: 2px soli
 .shop-item button { min-width: 100px; min-height: 40px; padding: 7px 10px; border: 2px solid var(--ui-ink); border-radius: 999px; background: var(--ui-aqua); color: white; font: 900 10px var(--ui-font); }
 .shop-item button:disabled { background: #d7d1c3; color: #5e6b64; }
 
-#touch-controls { display: none; }
+#touch-controls { position: fixed; z-index: 6; right: max(22px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom)); left: max(22px, env(safe-area-inset-left)); display: none; align-items: end; justify-content: space-between; pointer-events: none; }
+body[data-controls="touch"] .desktop-controls { display: none !important; }
+body[data-controls="touch"][data-phase="playing"] #touch-controls { display: flex; }
 #joystick { position: relative; display: grid; width: 114px; height: 114px; place-items: center; border: 3px solid var(--ui-ink); border-radius: 50%; background: #f6efe299; box-shadow: 0 5px 0 var(--ui-teal-edge), inset 0 0 20px #15606440; pointer-events: auto; touch-action: none; }
 #joystick-knob { width: 52px; height: 52px; border: 3px solid var(--ui-ink); border-radius: 50%; background: var(--ui-cream); box-shadow: 0 3px 0 #9e3d1266; }
 .stick-direction { position: absolute; top: 8px; color: var(--ui-ink); font-size: 18px; }
@@ -276,7 +278,6 @@ body[data-phase="paused"] #touch-controls, body[data-phase="finished"] #touch-co
   .route-checkpoint::before { width: 6px; height: 5px; }
   .respawn-button { min-height: 40px; gap: 4px; padding: 7px 9px; font-size: 15px; }
   .respawn-button span { font-size: 7px; }
-  #touch-controls { position: absolute; right: 22px; bottom: 108px; left: 22px; align-items: end; justify-content: space-between; pointer-events: none; }
   #joystick { width: 104px; height: 104px; }
   #thrust { width: 83px; height: 83px; }
   #toast { top: 183px; width: max-content; max-width: 88%; }
@@ -286,13 +287,8 @@ body[data-phase="paused"] #touch-controls, body[data-phase="finished"] #touch-co
   .shop-item { padding: 10px; }
 }
 
-@media (pointer: coarse) {
-  .desktop-controls { display: none !important; }
-  #touch-controls { position: fixed; z-index: 6; right: 22px; bottom: 108px; left: 22px; display: flex; align-items: end; justify-content: space-between; pointer-events: none; }
-}
-
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
-  #touch-controls { right: 20px; bottom: 102px; left: 20px; }
+@media (orientation: landscape) and (max-height: 520px) {
+  #touch-controls { right: max(20px, env(safe-area-inset-right)); bottom: calc(102px + env(safe-area-inset-bottom)); left: max(20px, env(safe-area-inset-left)); }
   #joystick { width: 86px; height: 86px; }
   #joystick-knob { width: 42px; height: 42px; }
   #thrust { width: 76px; height: 76px; }

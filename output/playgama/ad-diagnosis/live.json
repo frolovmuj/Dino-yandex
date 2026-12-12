@@ -1,0 +1,123 @@
+{
+  "frames": [
+    {
+      "url": "https://playgama.ai/play/d6wbc72jtpdw26",
+      "bridge": false,
+      "title": "DINO DRIFT — Playgama"
+    },
+    {
+      "url": "https://sb-d6wbc72jtpdw26.games.playgama.net/cmxgdd7m8001slk0hvuqy75h3/__patch__/cmxge0uj40186kc0hf7p4ctzq/index.html",
+      "bridge": true,
+      "initialized": true,
+      "platform": "playgama_sandbox",
+      "rewardedSupported": true,
+      "rewardedState": "closed",
+      "interstitialSupported": true,
+      "interstitialState": "closed",
+      "sdkType": "object",
+      "sdkKeys": [
+        "adv",
+        "auth",
+        "cloudSave",
+        "cloudSaveApi",
+        "inGamePaymentsApi",
+        "payments",
+        "player",
+        "platformService",
+        "ready",
+        "social",
+        "socialService",
+        "userService",
+        "advService",
+        "isInitialized",
+        "readyDeferred",
+        "trackedMessages",
+        "boundMessageHandler",
+        "pingIntervalMs",
+        "featureFlags",
+        "hostOrigin",
+        "messageTarget",
+        "pingTimer"
+      ],
+      "start": false,
+      "shopAd": "<button id=\"shop-ad\" class=\"ui-button ui-button--primary\" type=\"button\">СМОТРЕТЬ РЕКЛАМУ · +250 ◈</button>",
+      "phase": "ready"
+    },
+    {
+      "url": "about:blank",
+      "bridge": false,
+      "title": ""
+    },
+    {
+      "url": "about:blank",
+      "bridge": false,
+      "title": ""
+    },
+    {
+      "url": "about:blank",
+      "bridge": false,
+      "title": ""
+    },
+    {
+      "url": "about:blank",
+      "bridge": false,
+      "title": ""
+    },
+    {
+      "url": "about:blank",
+      "bridge": false,
+      "title": ""
+    },
+    {
+      "url": "about:blank",
+      "bridge": false,
+      "title": ""
+    }
+  ],
+  "errors": [
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "[loadScript] IMA script load failed: Failed to load script",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to fetch",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "Failed to load resource: net::ERR_CONNECTION_CLOSED",
+    "%c%d font-size:0;color:transparent NaN",
+    "%c%d font-size:0;color:transparent NaN",
+    "%c%o font-size:0;color:transparent {}",
+    "%c%o font-size:0;color:transparent {}"
+  ],
+  "ads": [
+    {
+      "url": "https://playgama.ai/play/_astro/ads-sdk-auid.BemqJ9pm.js",
+      "status": 200
+    },
+    {
+      "url": "https://playgama.com/platform-sdk/wrap-host.v1.js",
+      "status": 200
+    },
+    {
+      "url": "https://playgama.com/platform-sdk/async/k.js",
+      "status": 200
+    },
+    {
+      "url": "https://bridge.playgama.com/v2/stable/playgama-bridge.js",
+      "status": 200
+    },
+    {
+      "url": "https://sb-d6wbc72jtpdw26.games.playgama.net/cmxgdd7m8001slk0hvuqy75h3/__patch__/cmxge0uj40186kc0hf7p4ctzq/playgama-bridge-config.json",
+      "status": 200
+    },
+    {
+      "url": "https://bridge.playgama.com/v2/stable/platform-bridges/playgamasandbox.js",
+      "status": 200
+    },
+    {
+      "url": "https://playgama.com/platform-sdk/wrap.v1.js",
+      "status": 200
+    },
+    {
+      "url": "https://api.playgama.com/api/bridge/v1/timestamp/now",
+      "status": 200
+    }
+  ]
+}
